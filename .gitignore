@@ -1,0 +1,26 @@
+# Python environments and generated files
+venv/
+.venv/
+backend/venv/
+**/__pycache__/
+*.py[cod]
+backend/db.sqlite3
+backend/media/
+backend/staticfiles/
+backend/.env
+
+# React Native dependencies and generated Android/iOS output
+HhectareApp/node_modules/
+HhectareApp/android/.gradle/
+HhectareApp/android/app/build/
+HhectareApp/android/build/
+HhectareApp/ios/Pods/
+HhectareApp/ios/build/
+HhectareApp/coverage/
+
+# Local installable builds and secrets
+*.apk
+*.aab
+*.jks
+*.keystore
+!.gitkeep
