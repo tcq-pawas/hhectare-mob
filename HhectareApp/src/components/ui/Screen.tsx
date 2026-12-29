@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import type { Property } from '../../types';
+import { ScrollView, View } from 'react-native';
 import { styles } from './Screen.styles';
 
 export function Screen({

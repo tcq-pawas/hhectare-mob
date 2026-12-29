@@ -1,6 +1,6 @@
-django>=4.2
+django>=6.1
 djangorestframework
-djangorestframework-simplejwt
+djangorestframework-simplejwt>=5.5
 django-cors-headers
 drf-spectacular
 pillow

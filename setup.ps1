@@ -1,4 +1,4 @@
-# First-time dependency setup for the existing Hhectare project.
+﻿# First-time dependency setup for the existing Hhectare project.
 # Run this from any PowerShell location; it does not scaffold or overwrite app code.
 $ErrorActionPreference = 'Stop'
 $root = $PSScriptRoot
@@ -19,7 +19,7 @@ $pythonLauncher = Get-Command py -ErrorAction SilentlyContinue
 if (-not $pythonLauncher) {
   throw 'Python launcher (py) is missing. Install Python 3.12 or newer and enable the Python launcher, then rerun setup.ps1.'
 }
-$pythonVersionText = (& py -3 -c 'import sys; print("%d.%d.%d" % sys.version_info[:3])').Trim()
+$pythonVersionText = (& py -3 -c 'import sys; print(sys.version.split()[0])').Trim()
 if ($LASTEXITCODE -ne 0) {
   throw 'Python 3 could not be started. Install Python 3.12 or newer and rerun setup.ps1.'
 }

@@ -78,6 +78,15 @@ android {
     compileSdk rootProject.ext.compileSdkVersion
 
     namespace "com.hhectareapp"
+
+    // Windows fix: CMake 3.22.1 ships Ninja 1.10.2 which fails on paths > 260 chars.
+    // CMake 3.31.6 ships Ninja 1.12.1 which supports long paths (needs LongPathsEnabled=1).
+    externalNativeBuild {
+        cmake {
+            version "3.31.6"
+        }
+    }
+
     defaultConfig {
         applicationId "com.hhectareapp"
         minSdkVersion rootProject.ext.minSdkVersion

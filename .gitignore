@@ -5,6 +5,7 @@ backend/venv/
 **/__pycache__/
 *.py[cod]
 backend/db.sqlite3
+backend/.phone-demo/
 backend/media/
 backend/staticfiles/
 backend/.env
@@ -24,3 +25,6 @@ HhectareApp/coverage/
 *.jks
 *.keystore
 !.gitkeep
+
+# Last successful external property feed
+backend/.listing-cache/

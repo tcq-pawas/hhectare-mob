@@ -1,0 +1,168 @@
+import React, { ComponentRef, useRef, useState } from 'react';
+import { Pressable, Text, TextInput, View } from 'react-native';
+import { PrimaryButton } from '../../components/ui';
+import { getAuthErrorMessage, resetPassword } from '../../services/api/auth';
+import { colors } from '../../theme';
+import { maskIdentifier, validatePasswordStrength } from './authValidation';
+import { styles } from './UnifiedLoginScreen.styles';
+
+export function ResetPasswordStep({
+  identifier,
+  resetToken,
+  onCompleted,
+}: {
+  identifier: string;
+  resetToken: string;
+  onCompleted: (message: string) => void;
+}) {
+  const [newPassword, setNewPassword] = useState('');
+  const [confirmPassword, setConfirmPassword] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+  const [showConfirm, setShowConfirm] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
+  const [serverError, setServerError] = useState<string | null>(null);
+  const [submitting, setSubmitting] = useState(false);
+
+  const confirmRef = useRef<ComponentRef<typeof TextInput>>(null);
+
+  const handleSubmit = async () => {
+    if (submitting) return;
+    setServerError(null);
+    const nextErrors: Record<string, string> = {};
+    const pwIssue = validatePasswordStrength(newPassword);
+    if (pwIssue) nextErrors.newPassword = pwIssue;
+    if (!confirmPassword || newPassword !== confirmPassword) {
+      nextErrors.confirmPassword = 'Passwords do not match.';
+    }
+    if (Object.keys(nextErrors).length > 0) {
+      setErrors(nextErrors);
+      return;
+    }
+
+    setErrors({});
+    setSubmitting(true);
+    try {
+      const response = await resetPassword({
+        identifier,
+        reset_token: resetToken,
+        new_password: newPassword,
+        new_password2: confirmPassword,
+      });
+      onCompleted(
+        response.message ||
+          'Password updated. Please log in with your new password.',
+      );
+    } catch (error) {
+      setServerError(getAuthErrorMessage(error));
+    } finally {
+      setSubmitting(false);
+    }
+  };
+
+  return (
+    <View>
+      <View style={styles.pill}>
+        <Text style={styles.pillText}>SET NEW PASSWORD</Text>
+      </View>
+      <Text style={styles.title}>Choose a new password</Text>
+      <Text style={styles.subtitle}>
+        Create a strong password for {maskIdentifier(identifier)}.
+      </Text>
+
+      <Text style={[styles.label, styles.firstLabel]}>New Password</Text>
+      <View
+        style={[
+          styles.passwordBox,
+          errors.newPassword ? styles.inputError : null,
+        ]}
+      >
+        <TextInput
+          value={newPassword}
+          onChangeText={text => {
+            setNewPassword(text);
+            setErrors(current => ({ ...current, newPassword: '' }));
+          }}
+          placeholder="Enter new password"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry={!showPassword}
+          autoCapitalize="none"
+          textContentType="newPassword"
+          returnKeyType="next"
+          onSubmitEditing={() => confirmRef.current?.focus()}
+          editable={!submitting}
+          accessibilityLabel="New Password"
+          style={styles.passwordInput}
+        />
+        <Pressable
+          onPress={() => setShowPassword(current => !current)}
+          accessibilityRole="button"
+          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          style={styles.showButton}
+        >
+          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
+        </Pressable>
+      </View>
+      {errors.newPassword ? (
+        <Text style={styles.fieldError}>{errors.newPassword}</Text>
+      ) : (
+        <Text style={styles.hintText}>
+          Minimum 8 characters, with at least 1 letter and 1 number.
+        </Text>
+      )}
+
+      <Text style={styles.label}>Confirm New Password</Text>
+      <View
+        style={[
+          styles.passwordBox,
+          errors.confirmPassword ? styles.inputError : null,
+        ]}
+      >
+        <TextInput
+          ref={confirmRef}
+          value={confirmPassword}
+          onChangeText={text => {
+            setConfirmPassword(text);
+            setErrors(current => ({ ...current, confirmPassword: '' }));
+          }}
+          placeholder="Re-enter new password"
+          placeholderTextColor={colors.textMuted}
+          secureTextEntry={!showConfirm}
+          autoCapitalize="none"
+          textContentType="newPassword"
+          returnKeyType="done"
+          onSubmitEditing={handleSubmit}
+          editable={!submitting}
+          accessibilityLabel="Confirm New Password"
+          style={styles.passwordInput}
+        />
+        <Pressable
+          onPress={() => setShowConfirm(current => !current)}
+          accessibilityRole="button"
+          accessibilityLabel={
+            showConfirm ? 'Hide confirm password' : 'Show confirm password'
+          }
+          style={styles.showButton}
+        >
+          <Text style={styles.showText}>{showConfirm ? 'Hide' : 'Show'}</Text>
+        </Pressable>
+      </View>
+      {!!errors.confirmPassword && (
+        <Text style={styles.fieldError}>{errors.confirmPassword}</Text>
+      )}
+
+      {!!serverError && (
+        <View style={styles.bannerError}>
+          <Text style={styles.bannerErrorText}>{serverError}</Text>
+        </View>
+      )}
+
+      <PrimaryButton
+        loading={submitting}
+        title={submitting ? 'Updating…' : 'Update Password'}
+        onPress={handleSubmit}
+        disabled={submitting}
+        style={styles.continueButton}
+      />
+    </View>
+  );
+}

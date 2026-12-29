@@ -11,10 +11,25 @@ https://docs.djangoproject.com/en/6.1/ref/settings/
 """
 
 from pathlib import Path
+import ipaddress
 import os
+import socket
 
 # Build paths inside the project like this: BASE_DIR / 'subdir'.
 BASE_DIR = Path(__file__).resolve().parent.parent
+
+# Load developer-only settings from backend/.env without requiring a package.
+# Values already present in the process environment take precedence.
+_local_env_file = BASE_DIR / ".env"
+if _local_env_file.is_file():
+    for _line in _local_env_file.read_text(encoding="utf-8").splitlines():
+        _line = _line.strip()
+        if not _line or _line.startswith("#") or "=" not in _line:
+            continue
+        _name, _value = _line.split("=", 1)
+        _name, _value = _name.strip(), _value.strip().strip('"').strip("'")
+        if _name:
+            os.environ.setdefault(_name, _value)
 
 
 # Quick-start development settings - unsuitable for production
@@ -26,7 +41,28 @@ SECRET_KEY = os.environ.get("DJANGO_SECRET_KEY", "local-dev-only-hhectare-key-no
 # SECURITY WARNING: don't run with debug turned on in production!
 DEBUG = os.environ.get("DJANGO_DEBUG", "true").lower() in {"1", "true", "yes"}
 
-ALLOWED_HOSTS = [host.strip() for host in os.environ.get("DJANGO_ALLOWED_HOSTS", "localhost,127.0.0.1,10.0.2.2").split(",") if host.strip()]
+if not DEBUG:
+    SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+    if not SECRET_KEY.strip():
+        raise ValueError("Set DJANGO_SECRET_KEY for production.")
+
+_default_allowed_hosts = {"localhost", "127.0.0.1", "10.0.2.2"}
+if DEBUG and "DJANGO_ALLOWED_HOSTS" not in os.environ:
+    # Let a phone on the developer's private Wi-Fi reach the local API.
+    # Keep production deployments explicit by setting DJANGO_ALLOWED_HOSTS.
+    try:
+        for address_info in socket.getaddrinfo(socket.gethostname(), None, socket.AF_INET):
+            address = ipaddress.ip_address(address_info[4][0])
+            if address.is_private and not address.is_loopback and not address.is_link_local:
+                _default_allowed_hosts.add(str(address))
+    except OSError:
+        pass
+
+ALLOWED_HOSTS = [
+    host.strip()
+    for host in os.environ.get("DJANGO_ALLOWED_HOSTS", ",".join(sorted(_default_allowed_hosts))).split(",")
+    if host.strip()
+]
 
 
 # Application definition
@@ -79,6 +115,7 @@ DATABASES = {
     'default': {
         'ENGINE': 'django.db.backends.sqlite3',
         'NAME': BASE_DIR / 'db.sqlite3',
+        'OPTIONS': {'transaction_mode': 'IMMEDIATE', 'timeout': 15},
     }
 }
 
@@ -118,6 +155,20 @@ USE_TZ = True
 # https://docs.djangoproject.com/en/6.1/howto/static-files/
 
 STATIC_URL = 'static/'
+MEDIA_URL = '/media/'
+MEDIA_ROOT = BASE_DIR / 'media'
+
+# The mobile app calls the local Django API. Django proxies the external API
+# so its Token credential never ships inside the app bundle.
+X_REALTORS_API_BASE_URL = os.environ.get(
+    "X_REALTORS_API_BASE_URL", "https://x-realtors.in"
+).rstrip("/")
+X_REALTORS_API_TOKEN = os.environ.get("X_REALTORS_API_TOKEN", "").strip()
+X_REALTORS_API_AUTH_SCHEME = os.environ.get("X_REALTORS_API_AUTH_SCHEME", "").strip()
+# Stored for the X-Realtors refresh flow once its refresh endpoint is configured.
+X_REALTORS_API_REFRESH_TOKEN = os.environ.get(
+    "X_REALTORS_API_REFRESH_TOKEN", ""
+).strip()
 
 REST_FRAMEWORK = {
     "DEFAULT_AUTHENTICATION_CLASSES": (
@@ -126,6 +177,11 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": (
         "rest_framework.permissions.IsAuthenticated",
     ),
+    "NUM_PROXIES": int(os.environ.get("TRUSTED_PROXY_COUNT", "0")),
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "30/min",
+        "check_identifier": os.environ.get("CHECK_IDENTIFIER_THROTTLE_RATE", "10/min"),
+    },
     "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
 }
 
@@ -137,15 +193,39 @@ SPECTACULAR_SETTINGS = {
 
 SIMPLE_JWT = {
     "ROTATE_REFRESH_TOKENS": True,
+    "CHECK_REVOKE_TOKEN": True,
+    "TOKEN_REFRESH_SERIALIZER": "mobile_api.serializers.SessionRefreshSerializer",
     "AUTH_HEADER_TYPES": ("Bearer",),
 }
 
 
-# Email
+# Email & OTP providers
 # https://docs.djangoproject.com/en/6.1/topics/email/#topic-email-configuration
+DEFAULT_FROM_EMAIL = os.environ.get(
+    "DJANGO_DEFAULT_FROM_EMAIL", "Hhectare <no-reply@hhectare.in>"
+)
+
+OTP_MODE = os.environ.get("OTP_MODE", "builtin").strip().lower()
+OTP_API_SEND_URL = os.environ.get("OTP_API_SEND_URL", "").strip()
+OTP_API_VERIFY_URL = os.environ.get("OTP_API_VERIFY_URL", "").strip()
+OTP_API_TOKEN = os.environ.get("OTP_API_TOKEN", "").strip()
+OTP_EMAIL_PROVIDER = os.environ.get("OTP_EMAIL_PROVIDER", "console").strip()
+OTP_SMS_PROVIDER = os.environ.get("OTP_SMS_PROVIDER", "console").strip()
+OTP_SMS_API_KEY = os.environ.get("OTP_SMS_API_KEY", "").strip()
+OTP_SMS_SENDER_ID = os.environ.get("OTP_SMS_SENDER_ID", "").strip()
+OTP_SMS_TEMPLATE_ID = os.environ.get("OTP_SMS_TEMPLATE_ID", "").strip()
 
 MAILERS = {
-    'default': {
-        'BACKEND': 'django.core.mail.backends.console.EmailBackend',
+    "default": {
+        "BACKEND": "django.core.mail.backends.console.EmailBackend" if DEBUG else
+                   "django.core.mail.backends.smtp.EmailBackend",
+        "OPTIONS": {} if DEBUG else {
+            "host": os.environ.get("SMTP_HOST"),
+            "port": int(os.environ.get("SMTP_PORT", "587")),
+            "username": os.environ.get("SMTP_USERNAME"),
+            "password": os.environ.get("SMTP_PASSWORD"),
+            "use_tls": True,
+            "timeout": 8,
+        },
     },
 }

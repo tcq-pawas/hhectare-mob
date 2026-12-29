@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors } from '../../theme';
 
 export const styles = StyleSheet.create({
   sectionHead: {
@@ -9,6 +9,7 @@ export const styles = StyleSheet.create({
     marginTop: 28,
     marginBottom: 14,
   },
+  sectionHeadCompact: { marginTop: 15, marginBottom: 10 },
   eyebrow: {
     fontSize: 9,
     letterSpacing: 1.7,

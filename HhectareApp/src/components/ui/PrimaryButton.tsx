@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import type { Property } from '../../types';
+import { ActivityIndicator, Pressable, Text } from 'react-native';
 import { styles } from './PrimaryButton.styles';
 
 export function PrimaryButton({
@@ -17,6 +8,8 @@ export function PrimaryButton({
   tone = 'green',
   outline = false,
   small = false,
+  disabled = false,
+  loading = false,
   style,
 }: {
   title: string;
@@ -24,30 +17,41 @@ export function PrimaryButton({
   tone?: 'green' | 'gold';
   outline?: boolean;
   small?: boolean;
+  disabled?: boolean;
+  loading?: boolean;
   style?: object;
 }) {
   return (
     <Pressable
       onPress={onPress}
+      disabled={disabled || loading}
+      accessibilityRole="button"
+      accessibilityLabel={title}
+      accessibilityState={{ disabled: disabled || loading, busy: loading }}
       style={({ pressed }) => [
         styles.button,
         small && styles.buttonSmall,
         tone === 'gold' ? styles.buttonGold : styles.buttonGreen,
         outline && styles.buttonOutline,
         pressed && styles.pressed,
+        disabled && { opacity: 0.55 },
         style,
       ]}
     >
-      <Text
-        style={[
-          styles.buttonText,
-          tone === 'gold' && styles.buttonTextGold,
-          outline && styles.buttonTextOutline,
-          small && styles.buttonTextSmall,
-        ]}
-      >
-        {title}
-      </Text>
+      {loading ? (
+        <ActivityIndicator color="#fff" />
+      ) : (
+        <Text
+          style={[
+            styles.buttonText,
+            tone === 'gold' && styles.buttonTextGold,
+            outline && styles.buttonTextOutline,
+            small && styles.buttonTextSmall,
+          ]}
+        >
+          {title}
+        </Text>
+      )}
     </Pressable>
   );
 }

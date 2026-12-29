@@ -1,0 +1,93 @@
+import { StyleSheet } from 'react-native';
+import { colors, radius, shadows } from '../../theme';
+
+export const styles = StyleSheet.create({
+  fallbackLabel: { color: '#064638', fontSize: 13, fontWeight: '700' },
+  mediaFallback: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#DCE2D8',
+  },
+  propertyCard: {
+    backgroundColor: '#fff',
+    borderRadius: radius.card,
+    overflow: 'hidden',
+    borderWidth: 1,
+    borderColor: '#EDEFEA',
+    marginBottom: 16,
+    ...shadows.card,
+  },
+  propertyCardHorizontal: { width: 285, marginRight: 14 },
+  propertyImageWrap: {
+    height: 138,
+    overflow: 'hidden',
+    backgroundColor: '#DCE2D8',
+  },
+  propertyImageWrapHorizontal: { height: 160 },
+  propertyImage: { width: '100%', height: '100%' },
+  imageTopRow: {
+    position: 'absolute',
+    left: 12,
+    right: 12,
+    top: 12,
+    flexDirection: 'row',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  categoryTag: {
+    backgroundColor: 'rgba(255,255,255,0.93)',
+    paddingVertical: 6,
+    paddingHorizontal: 10,
+    borderRadius: 99,
+  },
+  categoryTagText: { fontSize: 10, color: colors.primary, fontWeight: '700' },
+  bookmark: {
+    height: 36,
+    width: 36,
+    borderRadius: 18,
+    backgroundColor: 'rgba(255,255,255,0.95)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  verified: {
+    position: 'absolute',
+    left: 12,
+    bottom: 12,
+    backgroundColor: colors.primary,
+    borderRadius: 99,
+    paddingVertical: 6,
+    paddingHorizontal: 9,
+  },
+  verifiedText: {
+    color: '#fff',
+    fontSize: 8,
+    fontWeight: '800',
+    letterSpacing: 0.8,
+  },
+  propertyInfo: { paddingHorizontal: 12, paddingVertical: 10 },
+  propertyTitleRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+  },
+  propertyTitle: {
+    flex: 1,
+    color: colors.text,
+    fontSize: 14,
+    fontWeight: '700',
+  },
+  locationLine: { fontSize: 11, color: colors.textMuted, marginTop: 6 },
+  priceRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 7,
+  },
+  price: {
+    fontSize: 15,
+    fontWeight: '800',
+    color: colors.primary,
+    letterSpacing: -0.3,
+  },
+  areaText: { fontSize: 10, color: colors.textMuted, textAlign: 'right' },
+});

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors } from '../../theme';
 
 export const styles = StyleSheet.create({
   search: {
@@ -13,10 +13,18 @@ export const styles = StyleSheet.create({
     paddingHorizontal: 14,
     gap: 9,
   },
+  searchCompact: {
+    flex: 1,
+    height: 42,
+    borderRadius: 9,
+    paddingHorizontal: 11,
+    gap: 8,
+  },
   searchInput: {
     flex: 1,
     fontSize: 14,
     color: colors.text,
     paddingVertical: 0,
   },
+  searchInputCompact: { fontSize: 12 },
 });

@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors } from '../../theme';
 
 export const styles = StyleSheet.create({
   chip: {
@@ -12,10 +12,12 @@ export const styles = StyleSheet.create({
     backgroundColor: '#fff',
     marginRight: 8,
   },
+  chipCompact: { height: 29, paddingHorizontal: 11, marginRight: 6 },
   chipSelected: {
     backgroundColor: colors.primary,
     borderColor: colors.primary,
   },
   chipText: { color: colors.textMuted, fontSize: 12, fontWeight: '600' },
+  chipTextCompact: { fontSize: 10, fontWeight: '600' },
   chipTextSelected: { color: '#fff' },
 });

@@ -1,4 +1,5 @@
 import { UserRole } from '../types';
+import type { LineIconName } from '../components/ui/LineIcon';
 
 export type AppRoute =
   | 'UnifiedLogin'
@@ -28,22 +29,24 @@ export interface RouteParams {
   enquiryId?: string;
 }
 
-export const tabsByRole: Record<
-  UserRole,
-  { route: AppRoute; label: string; icon: string }[]
-> = {
-  Buyer: [
-    { route: 'BuyerHome', label: 'Home', icon: '⌂' },
-    { route: 'Search', label: 'Explore', icon: '⌕' },
-    { route: 'Saved', label: 'Saved', icon: '♡' },
-    { route: 'BuyerEnquiries', label: 'Enquiries', icon: '▤' },
-    { route: 'Profile', label: 'Profile', icon: '♙' },
-  ],
-  Seller: [
-    { route: 'SellerHome', label: 'Dashboard', icon: '⌂' },
-    { route: 'Listings', label: 'Listings', icon: '▧' },
-    { route: 'AddLand', label: 'Add Land', icon: '+' },
-    { route: 'SellerEnquiries', label: 'Enquiries', icon: '▤' },
-    { route: 'Profile', label: 'Profile', icon: '♙' },
-  ],
+type Tab = { route: AppRoute; label: string; icon: LineIconName };
+const buyerTabs: Tab[] = [
+  { route: 'BuyerHome', label: 'Home', icon: 'home' },
+  { route: 'Search', label: 'Explore', icon: 'search' },
+  { route: 'Saved', label: 'Saved', icon: 'heart' },
+  { route: 'BuyerEnquiries', label: 'Enquiries', icon: 'enquiries' },
+  { route: 'Profile', label: 'Profile', icon: 'profile' },
+];
+const sellerTabs: Tab[] = [
+  { route: 'SellerHome', label: 'Dashboard', icon: 'home' },
+  { route: 'Listings', label: 'Listings', icon: 'listings' },
+  { route: 'AddLand', label: 'Add Land', icon: 'plus' },
+  { route: 'SellerEnquiries', label: 'Enquiries', icon: 'enquiries' },
+  { route: 'Profile', label: 'Profile', icon: 'profile' },
+];
+export const tabsByRole: Record<UserRole, Tab[]> = {
+  Buyer: buyerTabs,
+  Seller: sellerTabs,
+  Agent: sellerTabs,
+  Investor: buyerTabs,
 };

@@ -2,14 +2,18 @@ from rest_framework.permissions import BasePermission
 
 
 class IsBuyer(BasePermission):
-    message = "A buyer account is required for this action."
+    message = "A buyer or investor account is required for this action."
 
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and getattr(getattr(request.user, "profile", None), "role", None) == "Buyer")
+        # TODO: Split Investor permissions when dedicated Investor workflows are added.
+        role = getattr(getattr(request.user, "profile", None), "role", None)
+        return bool(request.user and request.user.is_authenticated and role in ("Buyer", "Investor"))
 
 
 class IsSeller(BasePermission):
-    message = "A seller account is required for this action."
+    message = "A seller or agent account is required for this action."
 
     def has_permission(self, request, view):
-        return bool(request.user and request.user.is_authenticated and getattr(getattr(request.user, "profile", None), "role", None) == "Seller")
+        # TODO: Split Agent permissions when dedicated Agent workflows are added.
+        role = getattr(getattr(request.user, "profile", None), "role", None)
+        return bool(request.user and request.user.is_authenticated and role in ("Seller", "Agent"))

@@ -1,14 +1,7 @@
 import React from 'react';
-import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import type { Property } from '../../types';
+import { Text, View } from 'react-native';
+import { LineIcon, type LineIconName } from './LineIcon';
+import { colors } from '../../theme';
 import { styles } from './EmptyState.styles';
 import { PrimaryButton } from './PrimaryButton';
 
@@ -19,7 +12,7 @@ export function EmptyState({
   action,
   onAction,
 }: {
-  icon: string;
+  icon: LineIconName;
   title: string;
   subtitle: string;
   action?: string;
@@ -27,7 +20,14 @@ export function EmptyState({
 }) {
   return (
     <View style={styles.emptyState}>
-      <Text style={styles.emptyIcon}>{icon}</Text>
+      <View style={styles.emptyIcon}>
+        <LineIcon
+          name={icon}
+          size={40}
+          strokeWidth={1.7}
+          color={colors.primary}
+        />
+      </View>
       <Text style={styles.emptyTitle}>{title}</Text>
       <Text style={styles.emptyText}>{subtitle}</Text>
       {action && onAction && (

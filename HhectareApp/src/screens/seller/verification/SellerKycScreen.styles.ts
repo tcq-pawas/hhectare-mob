@@ -1,0 +1,60 @@
+import { StyleSheet } from 'react-native';
+import { colors } from '../../../theme';
+
+export const styles = StyleSheet.create({
+  action: { marginTop: 18 },
+  details: { flex: 1 },
+  content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 35 },
+  intro: { color: colors.textMuted, fontSize: 12, marginBottom: 15 },
+  hero: {
+    backgroundColor: colors.primary,
+    borderRadius: 17,
+    padding: 19,
+    marginBottom: 14,
+  },
+  spark: { color: colors.accent, fontSize: 20 },
+  heroTitle: {
+    color: '#fff',
+    fontFamily: 'Georgia',
+    fontSize: 22,
+    marginTop: 9,
+  },
+  heroBody: { color: '#D5E1DA', fontSize: 10, lineHeight: 16, marginTop: 7 },
+  document: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 10,
+    padding: 12,
+    borderRadius: 13,
+    backgroundColor: '#fff',
+    borderWidth: 1,
+    borderColor: colors.border,
+    marginBottom: 8,
+  },
+  documentIcon: {
+    width: 38,
+    height: 38,
+    borderRadius: 12,
+    backgroundColor: colors.surfaceVariant,
+    color: colors.primary,
+    textAlign: 'center',
+    textAlignVertical: 'center',
+    fontSize: 16,
+  },
+  documentTitle: { color: colors.text, fontSize: 11, fontWeight: '800' },
+  documentHint: { color: colors.textMuted, fontSize: 9, marginTop: 4 },
+  needed: {
+    color: colors.primary,
+    fontSize: 9,
+    backgroundColor: colors.primarySoft,
+    paddingHorizontal: 8,
+    paddingVertical: 6,
+    borderRadius: 99,
+  },
+  privacy: {
+    color: colors.textMuted,
+    fontSize: 9,
+    textAlign: 'center',
+    marginTop: 10,
+  },
+});

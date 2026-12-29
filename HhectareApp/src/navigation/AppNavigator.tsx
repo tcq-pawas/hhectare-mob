@@ -1,39 +1,40 @@
-import React, { useState } from 'react';
-import { Alert, StyleSheet, View } from 'react-native';
+import {
+  toBrowseCategory,
+  toHomeCategory,
+} from '../screens/buyer/search/filterProperties';
+import { ALL_PRICES } from '../screens/buyer/search/priceRange';
+import React, { useEffect, useState } from 'react';
+import { StyleSheet, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
-import { BottomTabs } from '../components/PageHeader';
-import { BackendStatus } from '../components/BackendStatus';
+import { BottomTabs } from '../components/layout/BottomTabs';
+import { AuthSession } from '../services/api/auth';
 import { useAuth } from '../context/AuthContext';
 import { useMarketplace } from '../context/MarketplaceContext';
 import { UnifiedLoginScreen } from '../screens/auth/UnifiedLoginScreen';
-import { BuyerHomeScreen } from '../screens/buyer/BuyerHomeScreen';
-import { SavedScreen } from '../screens/buyer/SavedScreen';
-import {
-  EnquiriesScreen,
-  EnquiryDetailScreen,
-} from '../screens/common/EnquiriesScreen';
-import { LoginRequiredModal } from '../screens/common/LoginRequiredModal';
-import { NotificationsScreen } from '../screens/common/NotificationsScreen';
-import { ProfileScreen } from '../screens/common/ProfileScreen';
-import { SplashScreen } from '../screens/common/SplashScreen';
-import { SimpleStateScreen } from '../screens/common/SimpleStateScreen';
-import { FiltersScreen } from '../screens/common/FiltersScreen';
-import { HelpScreen } from '../screens/common/HelpScreen';
-import { LandDetailsScreen } from '../screens/buyer/LandDetailsScreen';
-import { SearchResultsScreen } from '../screens/buyer/SearchResultsScreen';
+import { BuyerHomeScreen } from '../screens/buyer/home/BuyerHomeScreen';
+import { SavedScreen } from '../screens/buyer/saved/SavedScreen';
+import { EnquiriesScreen } from '../screens/common/enquiries/EnquiriesScreen';
+import { EnquiryDetailScreen } from '../screens/common/enquiries/EnquiryDetailScreen';
+import { LoginRequiredModal } from '../screens/auth/LoginRequiredModal';
+import { NotificationsScreen } from '../screens/common/notifications/NotificationsScreen';
+import { ProfileScreen } from '../screens/common/profile/ProfileScreen';
+import { SplashScreen } from '../screens/common/states/SplashScreen';
+import { SimpleStateScreen } from '../screens/common/states/SimpleStateScreen';
+import { FiltersScreen } from '../screens/buyer/search/FiltersScreen';
+import { HelpScreen } from '../screens/common/help/HelpScreen';
+import { LandDetailsScreen } from '../screens/buyer/details/LandDetailsScreen';
+import { SearchResultsScreen } from '../screens/buyer/search/SearchResultsScreen';
 import {
   AddLandScreen,
   ListingDraft,
-  PreviewListingScreen,
-} from '../screens/seller/AddLandScreens';
-import { ListingDetailsScreen } from '../screens/seller/ListingDetailsScreen';
-import { ListingsScreen } from '../screens/seller/ListingsScreen';
-import { SellerDashboardScreen } from '../screens/seller/SellerDashboardScreen';
-import {
-  SellerKycScreen,
-  SubscriptionPlansScreen,
-} from '../screens/seller/SellerToolsScreens';
-import { AppRoute, RouteParams } from './routes';
+} from '../screens/seller/add-land/AddLandScreen';
+import { PreviewListingScreen } from '../screens/seller/add-land/PreviewListingScreen';
+import { ListingDetailsScreen } from '../screens/seller/listings/ListingDetailsScreen';
+import { ListingsScreen } from '../screens/seller/listings/ListingsScreen';
+import { SellerDashboardScreen } from '../screens/seller/dashboard/SellerDashboardScreen';
+import { SellerKycScreen } from '../screens/seller/verification/SellerKycScreen';
+import { SubscriptionPlansScreen } from '../screens/seller/plans/SubscriptionPlansScreen';
+import { AppRoute, RouteParams, tabsByRole } from './routes';
 import { colors } from '../theme';
 
 interface RouteState {
@@ -45,26 +46,24 @@ type PendingAction =
   | { type: 'save'; propertyId: string }
   | { type: 'enquiry'; propertyId: string };
 
-function toBrowseCategory(value: string) {
-  if (value === 'All Land') return 'All';
-  if (value === 'Farm') return 'Farmhouse';
-  return value;
-}
-
-function toHomeCategory(value: string) {
-  if (value === 'All') return 'All Land';
-  if (value === 'Farmhouse') return 'Farm';
-  return value;
-}
-
 export function AppNavigator() {
+  const auth = useAuth();
+  return (
+    <SafeAreaView style={styles.safe}>
+      {auth.isLoading ? <SplashScreen /> : <MarketplaceNavigator />}
+    </SafeAreaView>
+  );
+}
+
+function MarketplaceNavigator() {
   const auth = useAuth();
   const data = useMarketplace();
   const [stack, setStack] = useState<RouteState[]>([
-    { route: 'BuyerHome', params: {} },
+    { route: tabsByRole[data.role][0].route, params: {} },
   ]);
   const [search, setSearch] = useState('');
   const [category, setCategory] = useState('All Land');
+  const [priceRange, setPriceRange] = useState(ALL_PRICES);
   const [verifiedOnly, setVerifiedOnly] = useState(false);
   const [sort, setSort] = useState('Recommended');
   const [draft, setDraft] = useState<ListingDraft>({
@@ -74,13 +73,17 @@ export function AppNavigator() {
     area: '',
     price: '',
     description: '',
+    media: [],
   });
-  const [selectedEnquiry, setSelectedEnquiry] = useState('EN-1024');
-  const [selectedPropertyId, setSelectedPropertyId] = useState('HH-2481');
+  const [selectedEnquiry, setSelectedEnquiry] = useState('');
+  const [selectedPropertyId, setSelectedPropertyId] = useState('');
   const [loginPromptVisible, setLoginPromptVisible] = useState(false);
   const [pendingAction, setPendingAction] = useState<PendingAction | null>(
     null,
   );
+  useEffect(() => {
+    if (!auth.isAuthenticated) setStack([{ route: 'BuyerHome', params: {} }]);
+  }, [auth.isAuthenticated]);
   const current = stack[stack.length - 1];
 
   const navigate = (route: AppRoute, params: RouteParams = {}) =>
@@ -91,8 +94,7 @@ export function AppNavigator() {
         ? value.slice(0, -1)
         : [{ route: 'BuyerHome', params: {} }],
     );
-  const selectTab = (route: AppRoute) =>
-    setStack(value => [...value.slice(0, -1), { route, params: {} }]);
+  const selectTab = (route: AppRoute) => setStack([{ route, params: {} }]);
   const openProperty = (propertyId: string) => {
     setSelectedPropertyId(propertyId);
     navigate('PropertyDetails', { propertyId });
@@ -111,30 +113,29 @@ export function AppNavigator() {
     data.toggleSaved(propertyId);
   };
 
+  const openNewEnquiry = async (propertyId: string) => {
+    const thread =
+      data.enquiries.find(
+        row => row.teamRequest && row.propertyId === propertyId,
+      ) ?? (await data.sendEnquiry(propertyId));
+    if (thread) {
+      setSelectedEnquiry(thread.id);
+      navigate('EnquiryDetail');
+    }
+  };
   const sendEnquiry = (propertyId: string) => {
     if (!auth.isAuthenticated) {
       requestLogin({ type: 'enquiry', propertyId });
       return;
     }
-    data.sendEnquiry(propertyId);
-    Alert.alert('Enquiry sent', 'The seller will be in touch with you soon.');
+    openNewEnquiry(propertyId);
   };
 
-  const continueLogin = async (
-    identifier: string,
-    password: string,
-    rememberMe: boolean,
-    newAccountRole: 'Buyer' | 'Seller',
-    fullName: string,
-  ) => {
-    const session = await auth.continueWithCredentials(
-      identifier,
-      password,
-      rememberMe,
-      newAccountRole,
-      fullName,
-    );
-    if (pendingAction) {
+  const completeLogin = (session: AuthSession) => {
+    auth.applySession(session);
+    const nextRoute = tabsByRole[session.user.role][0].route;
+    setPendingAction(null);
+    if (pendingAction && nextRoute === 'BuyerHome') {
       setStack(value =>
         value.length > 1
           ? value.slice(0, -1)
@@ -143,21 +144,11 @@ export function AppNavigator() {
       if (pendingAction.type === 'save') {
         data.toggleSaved(pendingAction.propertyId);
       } else {
-        data.sendEnquiry(pendingAction.propertyId);
-        Alert.alert(
-          'Enquiry sent',
-          'The seller will be in touch with you soon.',
-        );
+        openNewEnquiry(pendingAction.propertyId);
       }
-      setPendingAction(null);
       return;
     }
-    setStack([
-      {
-        route: session.user.role === 'Seller' ? 'SellerHome' : 'BuyerHome',
-        params: {},
-      },
-    ]);
+    setStack([{ route: nextRoute, params: {} }]);
   };
 
   const renderRoute = () => {
@@ -168,12 +159,14 @@ export function AppNavigator() {
             navigate={navigate}
             openProperty={openProperty}
             isAuthenticated={auth.isAuthenticated}
+            userName={auth.user?.name}
             onLogin={() => navigate('UnifiedLogin')}
             search={search}
             onSearch={setSearch}
             category={category}
             onCategory={setCategory}
             onToggleSave={toggleSaved}
+            priceRange={priceRange}
             verifiedOnly={verifiedOnly}
             sort={sort}
           />
@@ -181,6 +174,13 @@ export function AppNavigator() {
       case 'Search':
         return (
           <SearchResultsScreen
+            onClearFilters={() => {
+              setPriceRange(ALL_PRICES);
+              setVerifiedOnly(false);
+              setCategory('All Land');
+              setSearch('');
+              setSort('Recommended');
+            }}
             search={search}
             onSearch={setSearch}
             category={toBrowseCategory(category)}
@@ -188,6 +188,7 @@ export function AppNavigator() {
             onOpenFilters={() => navigate('Filters')}
             onOpenProperty={openProperty}
             navigate={navigate}
+            priceRange={priceRange}
             verifiedOnly={verifiedOnly}
             sort={sort}
             onToggleSave={toggleSaved}
@@ -196,17 +197,19 @@ export function AppNavigator() {
       case 'Filters':
         return (
           <FiltersScreen
-            category={toBrowseCategory(category)}
-            onCategory={value => setCategory(toHomeCategory(value))}
-            verified={verifiedOnly}
-            onVerified={setVerifiedOnly}
-            sort={sort}
-            onSort={setSort}
-            onApply={back}
-            onReset={() => {
-              setCategory('All Land');
-              setVerifiedOnly(false);
-              setSort('Recommended');
+            initial={{
+              category: toBrowseCategory(category),
+              verified: verifiedOnly,
+              sort,
+              priceRange,
+            }}
+            onBack={back}
+            onApply={filters => {
+              setPriceRange(filters.priceRange);
+              setCategory(toHomeCategory(filters.category));
+              setVerifiedOnly(filters.verified);
+              setSort(filters.sort);
+              back();
             }}
           />
         );
@@ -220,7 +223,15 @@ export function AppNavigator() {
           />
         );
       case 'UnifiedLogin':
-        return <UnifiedLoginScreen onBack={back} onContinue={continueLogin} />;
+        return (
+          <UnifiedLoginScreen
+            onBack={() => {
+              setPendingAction(null);
+              back();
+            }}
+            onContinue={completeLogin}
+          />
+        );
       case 'Saved':
         return <SavedScreen openProperty={openProperty} navigate={navigate} />;
       case 'BuyerEnquiries':
@@ -248,7 +259,20 @@ export function AppNavigator() {
           />
         );
       case 'EnquiryDetail':
-        return <EnquiryDetailScreen id={selectedEnquiry} onBack={back} />;
+        return (
+          <EnquiryDetailScreen
+            key={selectedEnquiry}
+            id={selectedEnquiry}
+            onBack={back}
+            onOpenEnquiries={() =>
+              selectTab(
+                data.role === 'Seller' || data.role === 'Agent'
+                  ? 'SellerEnquiries'
+                  : 'BuyerEnquiries',
+              )
+            }
+          />
+        );
       case 'Listings':
         return (
           <ListingsScreen
@@ -257,7 +281,17 @@ export function AppNavigator() {
           />
         );
       case 'AddLand':
-        return <AddLandScreen navigate={navigate} onPreview={setDraft} />;
+        return (
+          <AddLandScreen
+            initialDraft={
+              stack[stack.length - 2]?.route === 'PreviewListing'
+                ? draft
+                : undefined
+            }
+            navigate={navigate}
+            onPreview={setDraft}
+          />
+        );
       case 'PreviewListing':
         return <PreviewListingScreen draft={draft} navigate={navigate} />;
       case 'ListingDetails':
@@ -289,71 +323,35 @@ export function AppNavigator() {
         return <SimpleStateScreen kind="offline" navigate={navigate} />;
       case 'EmptyState':
         return <SimpleStateScreen kind="empty" navigate={navigate} />;
-      default:
-        return (
-          <BuyerHomeScreen
-            navigate={navigate}
-            openProperty={openProperty}
-            isAuthenticated={auth.isAuthenticated}
-            onLogin={() => navigate('UnifiedLogin')}
-            search={search}
-            onSearch={setSearch}
-            category={category}
-            onCategory={setCategory}
-            onToggleSave={toggleSaved}
-            verifiedOnly={verifiedOnly}
-            sort={sort}
-          />
-        );
     }
   };
 
-  if (auth.isLoading) {
-    return (
-      <SafeAreaView style={styles.safe}>
-        <SplashScreen />
-      </SafeAreaView>
-    );
-  }
-
-  const tabRoutes: AppRoute[] = [
-    'BuyerHome',
-    'Search',
-    'Saved',
-    'BuyerEnquiries',
-    'SellerHome',
-    'Listings',
-    'AddLand',
-    'SellerEnquiries',
-    'Profile',
-  ];
-  const showTabs = tabRoutes.includes(current.route);
+  const showTabs = Object.values(tabsByRole).some(tabs =>
+    tabs.some(tab => tab.route === current.route),
+  );
 
   return (
-    <SafeAreaView edges={['top', 'left', 'right']} style={styles.safe}>
-      <View style={styles.app}>
-        <BackendStatus state={data.apiStatus} />
-        {renderRoute()}
-        {showTabs && (
-          <BottomTabs
-            role={data.role}
-            active={current.route}
-            onNavigate={selectTab}
-          />
-        )}
-        <LoginRequiredModal
-          visible={loginPromptVisible}
-          onLogin={() => {
-            setLoginPromptVisible(false);
-            navigate('UnifiedLogin');
-          }}
-          onDismiss={() => {
-            setLoginPromptVisible(false);
-            setPendingAction(null);
-          }}
+    <View style={styles.app}>
+      {renderRoute()}
+      {showTabs && (
+        <BottomTabs
+          role={data.role}
+          active={current.route}
+          onNavigate={selectTab}
         />
-      </View>
-    </SafeAreaView>
+      )}
+      <LoginRequiredModal
+        visible={loginPromptVisible}
+        onLogin={() => {
+          setLoginPromptVisible(false);
+          navigate('UnifiedLogin');
+        }}
+        onDismiss={() => {
+          setLoginPromptVisible(false);
+          setPendingAction(null);
+        }}
+      />
+    </View>
   );
 }
 

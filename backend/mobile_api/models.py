@@ -8,14 +8,62 @@ class Profile(models.Model):
     class Role(models.TextChoices):
         BUYER = "Buyer", "Buyer"
         SELLER = "Seller", "Seller"
+        AGENT = "Agent", "Agent"
+        INVESTOR = "Investor", "Investor"
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
-    role = models.CharField(max_length=10, choices=Role.choices)
+    role = models.CharField(max_length=16, choices=Role.choices)
     phone = models.CharField(max_length=20, blank=True)
+    is_verified = models.BooleanField(default=False)
+    # Blank for legacy profiles which predate channel verification.
+    primary_channel = models.CharField(max_length=5, blank=True)
+    agency_name = models.CharField(max_length=140, blank=True)
+    rera_number = models.CharField(max_length=64, blank=True)
     created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["phone"], condition=~models.Q(phone=""), name="unique_profile_phone"),
+        ]
 
     def __str__(self):
         return f"{self.user.username} ({self.role})"
+
+
+class OTP(models.Model):
+    class Channel(models.TextChoices):
+        EMAIL = "email", "Email"
+        SMS = "sms", "SMS"
+
+    class Purpose(models.TextChoices):
+        REGISTER = "register", "Register"
+        RESET = "reset", "Password Reset"
+
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True)
+    is_resend = models.BooleanField(default=False)
+    identifier = models.CharField(max_length=255, db_index=True)
+    channel = models.CharField(max_length=10, choices=Channel.choices)
+    code_hash = models.CharField(max_length=128)
+    purpose = models.CharField(max_length=16, choices=Purpose.choices)
+    expires_at = models.DateTimeField()
+    attempts = models.PositiveSmallIntegerField(default=0)
+    locked_until = models.DateTimeField(null=True, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    consumed_at = models.DateTimeField(null=True, blank=True)
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["identifier", "purpose"], condition=models.Q(consumed_at=None),
+                                    name="unique_active_otp"),
+        ]
+        ordering = ("-created_at",)
+        indexes = [
+            models.Index(fields=("identifier", "purpose", "-created_at")),
+        ]
+
+    def __str__(self):
+        return f"OTP({self.identifier}, {self.purpose})"
 
 
 class Property(models.Model):
@@ -55,6 +103,24 @@ class Property(models.Model):
         return self.title
 
 
+class PropertyMedia(models.Model):
+    class MediaType(models.TextChoices):
+        IMAGE = "image", "Image"
+        VIDEO = "video", "Video"
+
+    property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="media")
+    file = models.FileField(upload_to="properties/%Y/%m/")
+    media_type = models.CharField(max_length=5, choices=MediaType.choices)
+    position = models.PositiveSmallIntegerField(default=0)
+    uploaded_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("position", "id")
+
+    def __str__(self):
+        return f"{self.media_type} for {self.property.title}"
+
+
 class SavedProperty(models.Model):
     buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="saved_land")
     property = models.ForeignKey(Property, on_delete=models.CASCADE, related_name="saved_by")
@@ -82,3 +148,41 @@ class Enquiry(models.Model):
     class Meta:
         ordering = ("-created_at",)
 
+
+
+class EnquiryMessage(models.Model):
+    enquiry = models.ForeignKey(Enquiry, related_name="replies", on_delete=models.CASCADE)
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    text = models.CharField(max_length=1200)
+    client_id = models.CharField(max_length=80)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ("id",)
+        constraints = [
+            models.UniqueConstraint(fields=("enquiry", "sender", "client_id"), name="unique_enquiry_send")
+        ]
+        indexes = [models.Index(fields=("enquiry", "id"))]
+
+
+class ExternalBookmark(models.Model):
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    property_id = models.CharField(max_length=180)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=("buyer", "property_id"), name="unique_external_bookmark")]
+
+
+class ExternalEnquiry(models.Model):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    buyer = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    property_id = models.CharField(max_length=180)
+    property_title = models.TextField()
+    message = models.TextField(max_length=1200)
+    response = models.TextField(blank=True, max_length=1200)
+    created_at = models.DateTimeField(auto_now_add=True)
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ("-updated_at",)
+        constraints = [models.UniqueConstraint(fields=("buyer", "property_id"), name="unique_external_enquiry")]

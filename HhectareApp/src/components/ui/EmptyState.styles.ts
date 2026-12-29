@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors } from '../../theme';
 
 export const styles = StyleSheet.create({
   emptyState: {
@@ -8,7 +8,7 @@ export const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingHorizontal: 28,
   },
-  emptyIcon: { fontSize: 38, color: colors.primary, marginBottom: 12 },
+  emptyIcon: { marginBottom: 12 },
   emptyTitle: {
     fontFamily: 'Georgia',
     fontSize: 22,

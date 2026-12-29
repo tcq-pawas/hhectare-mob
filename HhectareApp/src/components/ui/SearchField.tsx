@@ -7,16 +7,23 @@ export function SearchField({
   value,
   onChangeText,
   onSubmitEditing,
+  compact = false,
   placeholder = 'Try “land near Pune”',
 }: {
   value: string;
   onChangeText: (text: string) => void;
   onSubmitEditing?: () => void;
+  compact?: boolean;
   placeholder?: string;
 }) {
   return (
-    <View style={styles.search}>
-      <LineIcon name="search" size={17} color="#0F3D2E" strokeWidth={1.7} />
+    <View style={[styles.search, compact && styles.searchCompact]}>
+      <LineIcon
+        name="search"
+        size={compact ? 14 : 17}
+        color="#0F3D2E"
+        strokeWidth={1.7}
+      />
       <TextInput
         value={value}
         onChangeText={onChangeText}
@@ -24,7 +31,7 @@ export function SearchField({
         placeholder={placeholder}
         placeholderTextColor="#87918B"
         returnKeyType="search"
-        style={styles.searchInput}
+        style={[styles.searchInput, compact && styles.searchInputCompact]}
       />
     </View>
   );

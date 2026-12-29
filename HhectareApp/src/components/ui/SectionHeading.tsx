@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import type { Property } from '../../types';
+import { Pressable, Text, View } from 'react-native';
 import { styles } from './SectionHeading.styles';
 
 export function SectionHeading({
@@ -16,14 +7,16 @@ export function SectionHeading({
   title,
   action,
   onAction,
+  compact = false,
 }: {
   eyebrow?: string;
   title: string;
   action?: string;
   onAction?: () => void;
+  compact?: boolean;
 }) {
   return (
-    <View style={styles.sectionHead}>
+    <View style={[styles.sectionHead, compact && styles.sectionHeadCompact]}>
       {
         <View>
           {eyebrow && (

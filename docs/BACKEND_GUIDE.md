@@ -1,6 +1,6 @@
 # Django backend and API guide
 
-Ye guide batata hai API kahan defined hai, frontend API ko kahan call karta hai, OTP kaise add karna hai, aur apni land listings database se app mein kaise dikhani hain.
+Ye guide batata hai API kahan defined hai, frontend API ko kahan call karta hai, OTP kaise verify karna hai, aur apni land listings database se app mein kaise dikhani hain.
 
 ## Important files
 
@@ -11,16 +11,16 @@ Ye guide batata hai API kahan defined hai, frontend API ko kahan call karta hai,
 | Mobile API route list | `backend/mobile_api/urls.py` |
 | Endpoint logic, auth, permissions, property filtering | `backend/mobile_api/views.py` |
 | Request/response validation and field mapping | `backend/mobile_api/serializers.py` |
-| Profile, Property, SavedProperty, Enquiry tables | `backend/mobile_api/models.py` |
+| Profile, Property, PropertyMedia, SavedProperty, Enquiry tables | `backend/mobile_api/models.py` |
 | Database migrations | `backend/mobile_api/migrations/` |
 | Frontend API base URL | `HhectareApp/src/constants/config.ts` |
 | Axios, JWT storage, 401 token refresh | `HhectareApp/src/services/api/client.ts` |
 | Frontend login/register requests | `HhectareApp/src/services/api/auth.ts` |
 | Property/save/enquiry requests and JSON→UI mapping | `HhectareApp/src/services/api/marketplace.ts` |
 | Auth/session and auto-registration flow | `HhectareApp/src/context/AuthContext.tsx` |
-| Property UI data shape and demo listings | `HhectareApp/src/types.ts` |
+| Property UI data shape | `HhectareApp/src/types.ts` |
 
-Frontend screen map: `src/navigation/AppNavigator.tsx` controls screens and routes; `src/screens/auth/UnifiedLoginScreen.tsx` is the unified auth UI; `src/screens/buyer/` has Buyer screens; `src/screens/seller/` has Seller screens; reusable building blocks live in `src/components/` and `src/components/ui/`; shared colors/design tokens live in `src/theme/`. Each screen's layout rules are in its matching `*.styles.ts` file.
+[Find frontend screens, components and styles](../HhectareApp/UI_GUIDE.md). Demo listings are defined in [seed_demo_land.py](../backend/mobile_api/management/commands/seed_demo_land.py).
 
 ## Current endpoints
 
@@ -29,7 +29,7 @@ Base path: `/api/mobile/v1/`. `GET /api/schema/` returns OpenAPI schema and `/ap
 | Method | Endpoint | Auth/role | Use |
 |---|---|---|---|
 | GET | `/health/` | Public | Backend health check |
-| POST | `/auth/register/` | Public | Create Buyer/Seller and return JWT |
+| POST | `/auth/register/` | Public | Register and send verification code |
 | POST | `/auth/login/` | Public | Email/mobile + password login |
 | POST | `/auth/refresh/` | Refresh token | Get new access token |
 | GET | `/auth/me/` | Authenticated | Current user and role |
@@ -48,9 +48,39 @@ Property list query params include `search`, `category`, `location`, `verified=t
 
 ### From the app (recommended)
 
-Start backend, create/login as **Seller**, open Seller dashboard, then **Add a new piece of land**. `HhectareApp/src/screens/seller/AddLandScreen.tsx` calls `createListing()` in `src/services/api/marketplace.ts`. Django validates and stores it in `Property` through `PropertySerializer` and `PropertyViewSet`.
+Start backend, create/login as **Seller**, open Seller dashboard, then **Add a new piece of land**. The gallery picker accepts up to 10 photos and videos together. The app sends the selected files as multipart form data; Django stores file records in `PropertyMedia` and files under `backend/media/properties/`. The property response includes a `media` array with each file URL and type. During local development, Django serves those files from `/media/`; production should configure durable media storage and a web server/CDN rather than local disk.
 
-Buyer home fetches `GET /properties/` via `MarketplaceContext`. A non-empty API result replaces demo listings; if the API returns an empty list, demo cards are kept for preview. For your own listing to appear for buyers, make sure its status is `Active`. It is not automatically verified: `verified` is read-only and defaults to false.
+The listing feed is ordered by newest creation time first. Newly published Active listings therefore appear at the top of buyer Home and search results. Draft listings are only visible to their seller.
+
+### Hhectare requests for external listings
+
+The buyer’s Hhectare session authorizes bookmarks at /external/saved/ and requests at /external/enquiries/ under the mobile API. These records stay in Django. No credentials or messages are forwarded to X-Realtors. Each buyer has one request per listing. The team can review pending requests and post a reply in My enquiries from the backend folder.
+
+    python manage.py external_enquiries --settings=config.local_server
+    python manage.py external_enquiries --settings=config.local_server --id REQUEST_UUID --reply "Reply text"
+
+Use the same settings as the running backend. The phone demo uses a separate database. A reply replaces the previous response. Local seller conversations continue to use /enquiries/.
+
+### Connect the X-Realtors feed
+
+Buyer Home and search combine local Active listings with properties returned by X-Realtors `GET /api/v1/properties/` through a server-side proxy, including every result page and both sale/rent records. The seller's own listings still use the local Django API. The proxy keeps the X-Realtors credential out of the mobile app. JWT-shaped access tokens use `Authorization: Bearer ...`; opaque DRF tokens use `Authorization: Token ...`. The upstream feed is read-only because the supplied OpenAPI file has no mobile login/token endpoint or agent listing-create/media-upload endpoint.
+
+Copy `backend/.env.example` to `backend/.env`, then set:
+
+```dotenv
+X_REALTORS_API_BASE_URL=https://x-realtors.in
+X_REALTORS_API_TOKEN=your-access-token
+# Optional; leave blank to auto-detect JWT (Bearer) vs DRF token (Token).
+X_REALTORS_API_AUTH_SCHEME=
+# Refresh token; the API refresh route must be configured before auto-renewal works.
+X_REALTORS_API_REFRESH_TOKEN=
+```
+
+The URL is the server origin; Django requests `BASE_URL/api/v1/properties/`. Keep `backend/.env` private. The refresh-token setting is stored by Django, but automatic renewal needs the provider's refresh endpoint and request format; the supplied OpenAPI file does not document one. Restart `run-backend.ps1` after changing credentials. Home and Search show available listings and a retry notice if either feed is unavailable. Seller's own Listings screen continues to use the local Django API.
+
+If the app says **Django API connected** but **Connection to x-realtors.in timed out**, the phone can reach the local Django server but Django cannot open HTTPS to the upstream host. A timeout is a network/server reachability failure, not an expired token. From the same computer that runs Django, check `Test-NetConnection x-realtors.in -Port 443`. If `TcpTestSucceeded` is false, restore outbound port 443 access or contact the X-Realtors API host; changing the token will not fix a TCP timeout. A 401/403 response instead means the host was reached and the configured credential/auth scheme should be checked.
+
+Home and Search share data from `MarketplaceContext`. While the app is active, failed feeds retry after 60 seconds. Django saves the last complete unfiltered catalogue to `backend/.listing-cache/` and may serve it for up to 24 hours on upstream network failures or 5xx errors. A successful empty response clears the previous results. The response header `X-Listing-Source` indicates `live` or `cached`. Without a previous successful fetch, only available local properties can appear during an outage. For your own local listing to appear for buyers, make sure its status is `Active`. It is not automatically verified: `verified` is read-only and defaults to false.
 
 ### Database location and database choice
 
@@ -88,7 +118,7 @@ Property.objects.create(
 )
 ```
 
-Close the shell with `exit()`, refresh/reopen the app, and check Buyer Home. Change `image` to a publicly reachable image URL or upload support must be implemented separately (current API uses URLField, not file upload).
+Close the shell with `exit()`, refresh/reopen the app, and check Buyer Home. The legacy `image` URL field remains supported for existing records; new app uploads use the `media` file collection.
 
 ## Change fields or API behavior
 
@@ -101,15 +131,6 @@ Close the shell with `exit()`, refresh/reopen the app, and check Buyer Home. Cha
 
 Keep category/status values consistent in both Django models and the TypeScript `LandCategory`/`Property` types. The UI adapter `toProperty()` converts API numeric/area fields into the frontend's display shape.
 
-## Add OTP authentication
+## OTP authentication
 
-OTP endpoints **are not implemented yet**. Current app login is email/mobile + password. To add OTP:
-
-1. Decide if OTP replaces password login or verifies a phone/email before password login. Choose an SMS/email provider; do not hard-code provider keys in Python/TypeScript.
-2. Add request/verify serializers in `backend/mobile_api/serializers.py` and views in `views.py`; register routes in `mobile_api/urls.py` (for example `POST /auth/otp/request/` and `POST /auth/otp/verify/`).
-3. Store only a hashed code with expiry, enforce resend/attempt rate limits, avoid returning the code in API responses, and issue access/refresh JWTs only after successful verification. Add tests for invalid, expired, reused, and rate-limited codes.
-4. Configure provider credentials in environment variables and read them from `backend/config/settings.py`. For local development, use a fake/test provider that does not expose real OTPs to clients.
-5. Add request/verify calls in `HhectareApp/src/services/api/auth.ts`; update `UnifiedLoginScreen.tsx` and `AuthContext.tsx` to send identifier + OTP and pass the resulting token response to `saveSession()` in `services/api/client.ts`.
-6. Keep the frontend session response shape compatible with `AuthSession` (`access`, `refresh`, and `user` containing `id`, `name`, `role`, `email`). Then check protected endpoints and refresh-token behavior.
-
-After backend model changes, remember migrations. After adding a native frontend package, rebuild Android/iOS; JS-only API changes can use Fast Refresh.
+See [authentication contracts and Windows testing](AUTHENTICATION.md). The server issues JWTs after verification or verified password login. Registration, resend and password recovery use the same delivery service in `mobile_api/otp.py`.

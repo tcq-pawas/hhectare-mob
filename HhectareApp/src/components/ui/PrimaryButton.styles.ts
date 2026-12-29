@@ -1,5 +1,5 @@
 import { StyleSheet } from 'react-native';
-import { colors, radius, shadows, spacing } from '../../theme';
+import { colors } from '../../theme';
 
 export const styles = StyleSheet.create({
   button: {

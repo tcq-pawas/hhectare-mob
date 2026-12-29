@@ -1,4 +1,3 @@
-import axios from 'axios';
 import React, {
   createContext,
   useCallback,
@@ -7,30 +6,21 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { AuthSession, login, register } from '../services/api/auth';
-import { clearSession, restoreSession } from '../services/api/client';
+import { AuthSession, AuthUser } from '../services/api/auth';
+import {
+  clearSession,
+  restoreSession,
+  watchSessionExpiry,
+} from '../services/api/client';
 import { currentUser } from '../services/api/marketplace';
-import { UserRole } from '../types';
 
-export interface AuthUser {
-  id: number;
-  email: string;
-  name: string;
-  role: UserRole;
-  phone?: string;
-}
+export type { AuthUser };
 
 interface AuthContextValue {
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
-  continueWithCredentials: (
-    identifier: string,
-    password: string,
-    rememberMe: boolean,
-    newAccountRole: UserRole,
-    fullName: string,
-  ) => Promise<AuthSession>;
+  applySession: (session: AuthSession) => void;
   signOut: () => Promise<void>;
 }
 
@@ -39,6 +29,8 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 export function AuthProvider({ children }: React.PropsWithChildren) {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => watchSessionExpiry(() => setUser(null)), []);
 
   useEffect(() => {
     let mounted = true;
@@ -57,48 +49,9 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     };
   }, []);
 
-  const continueWithCredentials = useCallback(
-    async (
-      identifierValue: string,
-      password: string,
-      rememberMe: boolean,
-      newAccountRole: UserRole,
-      fullName: string,
-    ) => {
-      const identifier = identifierValue.trim();
-      try {
-        const session = await login({ identifier, password }, rememberMe);
-        setUser(session.user);
-        return session;
-      } catch (error) {
-        if (!axios.isAxiosError(error) || error.response?.status !== 401) {
-          throw error;
-        }
-
-        const isEmail = identifier.includes('@');
-        const displayName = fullName.trim() || (isEmail
-          ? identifier
-              .split('@')[0]
-              .replace(/[._-]+/g, ' ')
-              .replace(/\b\w/g, character => character.toUpperCase())
-          : 'Hhectare Buyer');
-        const session = await register(
-          {
-            ...(isEmail
-              ? { email: identifier.toLowerCase() }
-              : { phone: identifier }),
-            name: displayName,
-            password,
-            role: newAccountRole,
-          },
-          rememberMe,
-        );
-        setUser(session.user);
-        return session;
-      }
-    },
-    [],
-  );
+  const applySession = useCallback((session: AuthSession) => {
+    setUser(session.user);
+  }, []);
 
   const signOut = useCallback(async () => {
     await clearSession();
@@ -110,10 +63,10 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       user,
       isAuthenticated: user !== null,
       isLoading,
-      continueWithCredentials,
+      applySession,
       signOut,
     }),
-    [user, isLoading, continueWithCredentials, signOut],
+    [user, isLoading, applySession, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

@@ -1,14 +1,5 @@
 import React from 'react';
-import {
-  Image,
-  ImageBackground,
-  Pressable,
-  ScrollView,
-  Text,
-  TextInput,
-  View,
-} from 'react-native';
-import type { Property } from '../../types';
+import { Text, View } from 'react-native';
 import { styles } from './StatusPill.styles';
 
 export function StatusPill({ status }: { status: string }) {
