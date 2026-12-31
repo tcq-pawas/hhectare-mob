@@ -63,7 +63,7 @@ Use the same settings as the running backend. The phone demo uses a separate dat
 
 ### Connect the X-Realtors feed
 
-Buyer Home and search combine local Active listings with properties returned by X-Realtors `GET /api/v1/properties/` through a server-side proxy, including every result page and both sale/rent records. The seller's own listings still use the local Django API. The proxy keeps the X-Realtors credential out of the mobile app. JWT-shaped access tokens use `Authorization: Bearer ...`; opaque DRF tokens use `Authorization: Token ...`. The upstream feed is read-only because the supplied OpenAPI file has no mobile login/token endpoint or agent listing-create/media-upload endpoint.
+Buyer Home and search combine local Active listings with properties returned by X-Realtors `GET /api/v1/properties/` over HTTPS using a separate unauthenticated client. The app reads all public pages directly, including sale and rent records. If that fails, it tries the Django proxy and its cached feed. When the laptop is offline, the public feed still works with internet access. Login, enquiries, bookmarks, publishing and local listings require the Django server. The seller's own listings still use the local Django API. The proxy keeps the X-Realtors credential out of the mobile app. JWT-shaped access tokens use `Authorization: Bearer ...`; opaque DRF tokens use `Authorization: Token ...`. The upstream feed is read-only because the supplied OpenAPI file has no mobile login/token endpoint or agent listing-create/media-upload endpoint.
 
 Copy `backend/.env.example` to `backend/.env`, then set:
 

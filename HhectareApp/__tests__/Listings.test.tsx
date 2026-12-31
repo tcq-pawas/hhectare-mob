@@ -59,3 +59,34 @@ it('keeps local cards visible during an external outage and retries the feed', a
     await ReactTestRenderer.act(() => app.unmount());
   }
 });
+
+it('shows public cards even if the laptop server is offline', async () => {
+  (api.listLocalProperties as jest.Mock).mockRejectedValueOnce(
+    new Error('offline'),
+  );
+  (api.listXRealtorsProperties as jest.Mock).mockResolvedValueOnce({
+    rows: [
+      {
+        id: 'xr-35',
+        title: 'Garden',
+        source: 'x-realtors',
+        category: 'Residential',
+        area: '1 Acre',
+        price: 450000,
+        image: '',
+        media: [],
+        location: 'Pune',
+      },
+    ],
+    stale: false,
+  });
+  let app!: ReactTestRenderer.ReactTestRenderer;
+  await ReactTestRenderer.act(async () => {
+    app = ReactTestRenderer.create(<App />);
+  });
+  try {
+    expect(app.root.findByType(PropertyCard).props.property.id).toBe('xr-35');
+  } finally {
+    await ReactTestRenderer.act(() => app.unmount());
+  }
+});

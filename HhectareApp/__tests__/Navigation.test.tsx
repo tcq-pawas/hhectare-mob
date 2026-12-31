@@ -3,7 +3,7 @@ import { PrimaryButton } from '../src/components/ui';
 import { EnquiryChat } from '../src/screens/common/enquiries/EnquiryChat';
 import React from 'react';
 import Renderer from 'react-test-renderer';
-import { HomeCarousel } from '../src/screens/buyer/home/HomeCarousel';
+import { Modal } from 'react-native';
 import App from '../App';
 import { BottomTabs } from '../src/components/layout/BottomTabs';
 import { tabsByRole } from '../src/navigation/routes';
@@ -65,11 +65,25 @@ for (const role of ['Buyer', 'Seller'] as const) {
           });
         expect(tabs().props.active).toBe(tab.route);
         expect(app.root.findByType(screens[i])).toBeDefined();
-        if (tab.route === 'BuyerHome') {
-          const carousel = app.root.findByType(HomeCarousel);
+        if (i === 0) {
+          await Renderer.act(async () => {
+            app.root
+              .findByProps({ accessibilityLabel: 'Open menu' })
+              .props.onPress();
+          });
+          const menu = app.root
+            .findAllByType(Modal)
+            .find(m => m.props.visible)!;
+          for (const item of tabsByRole[role])
+            expect(
+              menu.findByProps({ accessibilityLabel: item.label }),
+            ).toBeDefined();
+          await Renderer.act(async () => {
+            menu.props.onRequestClose();
+          });
           expect(
-            carousel.children.some(child => typeof child === 'string'),
-          ).toBe(false);
+            app.root.findAllByType(Modal).filter(m => m.props.visible),
+          ).toHaveLength(0);
         }
       }
     } finally {

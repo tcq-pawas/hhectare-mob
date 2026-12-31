@@ -1,3 +1,4 @@
+import { publicListings } from './publicListings';
 import { mediaUrl } from './mediaUrl';
 import { Enquiry, Property, PropertyMedia } from '../../types';
 import { AuthUser } from './auth';
@@ -67,6 +68,13 @@ export async function listLocalProperties(query = '', mine = false) {
 }
 
 export async function listXRealtorsProperties(query = '') {
+  try {
+    return { rows: await publicListings(query), stale: false };
+  } catch {
+    return proxyListings(query);
+  }
+}
+async function proxyListings(query: string) {
   const { data, headers } = await client.get<Property[]>(
     '/external/properties/',
     {

@@ -10,7 +10,7 @@ import {
   StatCard,
   StatusPill,
 } from '../../../components/ui';
-import { PageHeader } from '../../../components/layout/PageHeader';
+import { HomeHeader } from '../../../components/layout/HomeHeader';
 import { styles } from './SellerDashboardScreen.styles';
 
 export function SellerDashboardScreen({
@@ -27,12 +27,7 @@ export function SellerDashboardScreen({
   const active = properties.filter(item => item.status === 'Active');
   return (
     <Screen contentStyle={styles.content}>
-      <PageHeader
-        title="Your land, your way"
-        onAction={() => navigate('Notifications')}
-        actionIcon="bell"
-        actionLabel="Notifications"
-      />
+      <HomeHeader navigate={navigate} />
       <Text style={styles.eyebrow}>
         {user?.role === 'Agent' ? 'YOUR AGENT SPACE' : 'YOUR SELLER SPACE'}
       </Text>

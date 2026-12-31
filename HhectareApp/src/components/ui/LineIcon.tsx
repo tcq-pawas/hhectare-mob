@@ -1,6 +1,5 @@
 import React from 'react';
 import {
-  ArrowDown,
   BadgeCheck,
   Bell,
   ChevronLeft,
@@ -29,7 +28,6 @@ const icons = {
   logout: LogOut,
   plans: Sparkles,
   offline: WifiOff,
-  arrowDown: ArrowDown,
   enquiries: ClipboardList,
   heart: Heart,
   home: Home,

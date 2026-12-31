@@ -1,8 +1,15 @@
-import { filterProperties } from '../search/filterProperties';
-import { HomeCarousel } from './HomeCarousel';
+import {
+  filterProperties,
+  browseCategories,
+  toHomeCategory,
+} from '../search/filterProperties';
+import { HomeHeader } from '../../../components/layout/HomeHeader';
+import { SlidersHorizontal } from 'lucide-react-native';
+import { colors } from '../../../theme';
+import { FieldLines } from './FieldLines';
 import { PriceRange } from '../search/priceRange';
 import React, { useMemo } from 'react';
-import { Pressable, ScrollView, Text, View } from 'react-native';
+import { Pressable, Text, View } from 'react-native';
 import { ListingNotice } from '../shared/ListingNotice';
 import { useMarketplace } from '../../../context/MarketplaceContext';
 import { AppRoute } from '../../../navigation/routes';
@@ -11,19 +18,15 @@ import {
   PropertyCard,
   Screen,
   SearchField,
-  SectionHeading,
 } from '../../../components/ui';
 import { styles } from './BuyerHomeScreen.styles';
-import { LineIcon } from '../../../components/ui/LineIcon';
 
-const categories = ['All Land', 'Agricultural', 'Residential', 'Farm'];
+const categories = browseCategories.map(toHomeCategory);
 
 export function BuyerHomeScreen({
   navigate,
   openProperty,
-  isAuthenticated,
-  userName,
-  onLogin,
+
   search,
   onSearch,
   category,
@@ -35,9 +38,7 @@ export function BuyerHomeScreen({
 }: {
   navigate: (route: AppRoute) => void;
   openProperty: (id: string) => void;
-  isAuthenticated: boolean;
-  userName?: string;
-  onLogin: () => void;
+
   search: string;
   onSearch: (value: string) => void;
   category: string;
@@ -64,96 +65,65 @@ export function BuyerHomeScreen({
 
   return (
     <Screen contentStyle={styles.content}>
-      <View style={styles.header}>
-        <View style={styles.brand}>
-          <View style={styles.monogram}>
-            <Text style={styles.monogramText}>H</Text>
-          </View>
-          <View style={styles.brandCopy}>
-            <Text style={styles.brandTitle}>Hhectare</Text>
-            <Text style={styles.brandQuote}>“A place to grow.”</Text>
-          </View>
-        </View>
-        <View style={styles.headerActions}>
-          {!isAuthenticated ? (
-            <Pressable
-              onPress={onLogin}
-              accessibilityRole="button"
-              style={({ pressed }) => [
-                styles.loginButton,
-                pressed && styles.pressed,
-              ]}
-            >
-              <LineIcon name="login" size={18} strokeWidth={2} />
-              <Text style={styles.loginText}>Login</Text>
-            </Pressable>
-          ) : (
-            <Pressable
-              onPress={() => navigate('Profile')}
-              accessibilityRole="button"
-              accessibilityLabel={`Signed in as ${userName || 'User'}`}
-              style={({ pressed }) => [
-                styles.userChip,
-                pressed && styles.pressed,
-              ]}
-            >
-              <View style={styles.userAvatar}>
-                <Text style={styles.userAvatarText}>
-                  {userName?.trim()?.[0]?.toUpperCase() || 'H'}
-                </Text>
-              </View>
-              <Text style={styles.userChipName} numberOfLines={1}>
-                {userName?.trim() || 'Account'}
-              </Text>
-            </Pressable>
-          )}
+      <HomeHeader navigate={navigate} />
+      <View style={styles.panel}>
+        <FieldLines />
+        <Text style={styles.title} accessibilityRole="header">
+          Find your land
+        </Text>
+        <View style={styles.searchRow}>
+          <SearchField
+            value={search}
+            onChangeText={onSearch}
+            compact
+            placeholder="Search by location or land type"
+            onSubmitEditing={() => navigate('Search')}
+          />
           <Pressable
-            onPress={() => navigate('Notifications')}
+            style={styles.filters}
+            accessibilityLabel="Filter and sort"
             accessibilityRole="button"
-            accessibilityLabel="Notifications"
-            style={({ pressed }) => [
-              styles.notificationButton,
-              pressed && styles.pressed,
-            ]}
+            onPress={() => navigate('Filters')}
           >
-            <LineIcon name="bell" size={19} strokeWidth={1.8} />
+            <SlidersHorizontal size={21} color={colors.primary} />
           </Pressable>
         </View>
       </View>
-
-      {!!userName && (
-        <Text style={styles.greeting} numberOfLines={1}>
-          Hello, {userName.trim().split(/\s+/)[0]}!
-        </Text>
-      )}
-      <HomeCarousel />
-      <View style={styles.searchRow}>
-        <SearchField
-          value={search}
-          onChangeText={onSearch}
-          compact
-          placeholder="Search land by location..."
-        />
-      </View>
-
-      <ScrollView
-        horizontal
-        nestedScrollEnabled
-        showsHorizontalScrollIndicator={false}
-        contentContainerStyle={styles.categories}
-      >
+      <View style={styles.categories}>
         {categories.map(label => (
           <CategoryChip
             key={label}
-            label={label}
-            compact
+            label={
+              label === 'Farm'
+                ? 'Farmhouse'
+                : label === 'All Land'
+                ? 'All land'
+                : label
+            }
             selected={category === label}
             onPress={() => onCategory(label)}
           />
         ))}
-      </ScrollView>
+      </View>
 
-      <SectionHeading title="Recommended For You" compact />
+      <View style={styles.results}>
+        <Text style={styles.heading} accessibilityRole="header">
+          {search.trim() ||
+          category !== 'All Land' ||
+          verifiedOnly ||
+          sort !== 'Recommended' ||
+          priceRange.min ||
+          priceRange.max !== null
+            ? 'Matching land'
+            : 'Land for you'}
+        </Text>
+        {!propertiesLoading && (
+          <Text style={styles.count}>
+            {visibleProperties.length}{' '}
+            {visibleProperties.length === 1 ? 'listing' : 'listings'}
+          </Text>
+        )}
+      </View>
       <ListingNotice />
       {visibleProperties.length ? (
         visibleProperties.map(property => (

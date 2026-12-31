@@ -48,11 +48,12 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
     setPropertiesError(null);
     setPropertiesLoading(true);
     let retry: ReturnType<typeof setTimeout> | undefined;
-    const loadProperties = async () => {
+    const loadProperties = async (localOnly = false) => {
       const local = marketplaceApi.listLocalProperties('', isSellerRole);
-      const external = isSellerRole
-        ? Promise.resolve({ rows: [] as Property[], stale: false })
-        : marketplaceApi.listXRealtorsProperties();
+      const external =
+        isSellerRole || localOnly
+          ? Promise.resolve({ rows: [] as Property[], stale: false })
+          : marketplaceApi.listXRealtorsProperties();
       // Publish either source immediately. A slow service must not block the other.
       const publish = (rows: Property[], source: 'local' | 'x-realtors') => {
         if (!active) return;
@@ -65,7 +66,7 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
       const [localResult, externalResult] = await Promise.allSettled([
         local.then(rows => publish(rows, 'local')),
         external.then(result => {
-          publish(result.rows, 'x-realtors');
+          if (!localOnly) publish(result.rows, 'x-realtors');
           return result.stale;
         }),
       ]);
@@ -83,7 +84,8 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
         warning =
           'Showing saved X-Realtors results. Prices and availability may have changed.';
       } else if (localFailed) {
-        warning = 'Local listings are unavailable.';
+        warning =
+          'Local listings unavailable. Connect to the Hhectare server to see them.';
       }
       setPropertiesError(warning);
       setPropertiesLoading(false);
@@ -91,7 +93,7 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
         const retryWhenVisible = () => {
           if (!active) return;
           if (AppState.currentState === 'active') {
-            loadProperties();
+            loadProperties(localFailed && !externalFailed && !stale);
           } else {
             retry = setTimeout(retryWhenVisible, 60000);
           }

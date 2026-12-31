@@ -158,9 +158,6 @@ function MarketplaceNavigator() {
           <BuyerHomeScreen
             navigate={navigate}
             openProperty={openProperty}
-            isAuthenticated={auth.isAuthenticated}
-            userName={auth.user?.name}
-            onLogin={() => navigate('UnifiedLogin')}
             search={search}
             onSearch={setSearch}
             category={category}
