@@ -6,7 +6,12 @@ import React, {
   useMemo,
   useState,
 } from 'react';
-import { AuthSession, AuthUser } from '../services/api/auth';
+import {
+  AuthSession,
+  AuthUser,
+  updateProfile,
+  ProfilePhoto,
+} from '../services/api/auth';
 import {
   clearSession,
   restoreSession,
@@ -17,6 +22,7 @@ import { currentUser } from '../services/api/marketplace';
 export type { AuthUser };
 
 interface AuthContextValue {
+  saveProfile: (name: string, photo?: ProfilePhoto | null) => Promise<void>;
   user: AuthUser | null;
   isAuthenticated: boolean;
   isLoading: boolean;
@@ -53,6 +59,13 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
     setUser(session.user);
   }, []);
 
+  const saveProfile = useCallback(
+    async (name: string, photo?: ProfilePhoto | null) => {
+      const updated = await updateProfile(name, photo);
+      setUser(current => (current?.id === updated.id ? updated : current));
+    },
+    [],
+  );
   const signOut = useCallback(async () => {
     await clearSession();
     setUser(null);
@@ -63,10 +76,11 @@ export function AuthProvider({ children }: React.PropsWithChildren) {
       user,
       isAuthenticated: user !== null,
       isLoading,
+      saveProfile,
       applySession,
       signOut,
     }),
-    [user, isLoading, applySession, signOut],
+    [user, isLoading, applySession, saveProfile, signOut],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

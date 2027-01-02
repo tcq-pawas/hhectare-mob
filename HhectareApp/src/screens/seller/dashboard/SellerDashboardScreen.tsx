@@ -1,3 +1,6 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
+import { MarketplaceScreen as Screen } from '../../../components/ui/Screen';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
 import { useMarketplace } from '../../../context/MarketplaceContext';
@@ -5,13 +8,12 @@ import { useAuth } from '../../../context/AuthContext';
 import { AppRoute } from '../../../navigation/routes';
 import {
   PrimaryButton,
-  Screen,
   SectionHeading,
   StatCard,
   StatusPill,
 } from '../../../components/ui';
 import { HomeHeader } from '../../../components/layout/HomeHeader';
-import { styles } from './SellerDashboardScreen.styles';
+import { styles as baseStyles } from './SellerDashboardScreen.styles';
 
 export function SellerDashboardScreen({
   navigate,
@@ -22,6 +24,8 @@ export function SellerDashboardScreen({
   onSelectProperty: (id: string) => void;
   onSelectEnquiry: (id: string) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const { properties, enquiries } = useMarketplace();
   const { user } = useAuth();
   const active = properties.filter(item => item.status === 'Active');
@@ -29,40 +33,44 @@ export function SellerDashboardScreen({
     <Screen contentStyle={styles.content}>
       <HomeHeader navigate={navigate} />
       <Text style={styles.eyebrow}>
-        {user?.role === 'Agent' ? 'YOUR AGENT SPACE' : 'YOUR SELLER SPACE'}
+        {user?.role === 'Agent'
+          ? t('YOUR AGENT SPACE')
+          : t('YOUR SELLER SPACE')}
       </Text>
-      <Text style={styles.title}>Hello, {user?.name || 'there'}!</Text>
+      <Text style={styles.title}>
+        {t('Hello,')} {user?.name || t('there')}!
+      </Text>
       <Text style={styles.subtitle}>
         {properties.length
-          ? 'Your listings are finding the right people.'
-          : 'Add your first listing to get started.'}
+          ? t('Your listings are finding the right people.')
+          : t('Add your first listing to get started.')}
       </Text>
       <View style={styles.stats}>
         <StatCard
           value={String(active.length).padStart(2, '0')}
-          label="Active listings"
+          label={t('Active listings')}
         />
         <StatCard
           value={String(enquiries.length).padStart(2, '0')}
-          label="Enquiries"
+          label={t('Enquiries')}
         />
       </View>
       <Pressable style={styles.kyc} onPress={() => navigate('Kyc')}>
         <Text style={styles.kycMark}>✓</Text>
         <View style={styles.column}>
           <Text style={styles.kycTitle}>
-            A little more trust goes a long way.
+            {t('A little more trust goes a long way.')}
           </Text>
           <Text style={styles.kycBody}>
-            Verify your profile so buyers know it’s really you.
+            {t('Verify your profile so buyers know it’s really you.')}
           </Text>
         </View>
-        <Text style={styles.kycAction}>VERIFY →</Text>
+        <Text style={styles.kycAction}>{t('VERIFY →')}</Text>
       </Pressable>
       <SectionHeading
-        eyebrow="YOUR MARKETPLACE"
-        title="Your land, at a glance"
-        action="All listings"
+        eyebrow={t('YOUR MARKETPLACE')}
+        title={t('Your land, at a glance')}
+        action={t('All listings')}
         onAction={() => navigate('Listings')}
       />
       {active.slice(0, 2).map(item => (
@@ -84,9 +92,9 @@ export function SellerDashboardScreen({
         </Pressable>
       ))}
       <SectionHeading
-        eyebrow="A GOOD CONVERSATION STARTS HERE"
-        title="Recent enquiries"
-        action="See all"
+        eyebrow={t('A GOOD CONVERSATION STARTS HERE')}
+        title={t('Recent enquiries')}
+        action={t('See all')}
         onAction={() => navigate('SellerEnquiries')}
       />
       {enquiries.slice(0, 2).map(item => (

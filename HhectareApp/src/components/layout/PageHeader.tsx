@@ -1,3 +1,5 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles, useForeground } from '../../theme/useStyles';
 import React from 'react';
 import { Pressable, StyleSheet, Text, View } from 'react-native';
 import { BrandMark } from '../ui';
@@ -19,16 +21,19 @@ export function PageHeader({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   return (
     <View style={styles.row}>
       {onBack ? (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Back"
+          accessibilityLabel={t('Back')}
           onPress={onBack}
           style={styles.back}
         >
-          <LineIcon name="back" size={23} color={colors.primary} />
+          <LineIcon name="back" size={23} color={ink(colors.primary)} />
         </Pressable>
       ) : (
         <BrandMark compact />
@@ -45,7 +50,7 @@ export function PageHeader({
             <LineIcon
               name={actionIcon}
               size={action ? 16 : 21}
-              color={colors.primary}
+              color={ink(colors.primary)}
             />
           )}
           {action && <Text style={styles.actionText}>{action}</Text>}
@@ -57,7 +62,7 @@ export function PageHeader({
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   row: {
     minHeight: 49,
     flexDirection: 'row',

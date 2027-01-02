@@ -2,7 +2,7 @@ import { StyleSheet } from 'react-native';
 import { colors } from '../../../theme';
 
 export const styles = StyleSheet.create({
-  content: { paddingHorizontal: 20, paddingTop: 5, paddingBottom: 34 },
+  content: { paddingHorizontal: 16, paddingTop: 5, paddingBottom: 34 },
 
   panel: {
     backgroundColor: colors.primary,
@@ -20,7 +20,7 @@ export const styles = StyleSheet.create({
   },
   searchRow: { flexDirection: 'row', alignItems: 'center', gap: 9 },
   filters: {
-    backgroundColor: '#E7BE67',
+    backgroundColor: '#FFDA6C',
     width: 44,
     height: 44,
     borderRadius: 12,
@@ -31,7 +31,7 @@ export const styles = StyleSheet.create({
     paddingVertical: 15,
     flexDirection: 'row',
     flexWrap: 'wrap',
-    rowGap: 8,
+    rowGap: 10,
   },
   results: {
     flexDirection: 'row',

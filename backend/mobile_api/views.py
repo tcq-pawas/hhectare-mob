@@ -15,7 +15,7 @@ from rest_framework.throttling import ScopedRateThrottle
 from rest_framework.views import APIView
 from rest_framework_simplejwt.tokens import RefreshToken
 
-from .models import Enquiry, EnquiryMessage, OTP, Profile, Property, SavedProperty
+from .models import Enquiry, EnquiryMessage, OTP, Profile, Property, SavedProperty, SupportMessage
 from .otp import OTPError, dispatch_message, find_user_by_identifier, issue_otp, locked_account, verify_otp_code
 from .permissions import IsBuyer, IsSeller
 from .serializers import (
@@ -26,6 +26,7 @@ from .serializers import (
     LoginSerializer,
     PropertySerializer,
     RegisterSerializer,
+    ProfileUpdateSerializer,
     ResendOTPSerializer,
     ResetPasswordSerializer,
     SavedPropertySerializer,
@@ -401,6 +402,23 @@ class CurrentUserView(APIView):
         return Response(UserSerializer(request.user).data)
 
 
+    @extend_schema(request=ProfileUpdateSerializer, responses={200: UserSerializer})
+    @transaction.atomic
+    def patch(self, request):
+        serializer = ProfileUpdateSerializer(data=request.data, partial=True)
+        serializer.is_valid(raise_exception=True)
+        changes = serializer.validated_data
+        user = request.user
+        if "name" in changes:
+            user.first_name, _, user.last_name = changes["name"].partition(" ")
+            user.save(update_fields=["first_name", "last_name"])
+        if "profile_photo" in changes or changes.get("remove_photo"):
+            profile = user.profile
+            profile.profile_photo = changes.get("profile_photo", "")
+            profile.save(update_fields=["profile_photo"])
+        return Response(UserSerializer(user).data)
+
+
 class PropertyViewSet(viewsets.ModelViewSet):
     serializer_class = PropertySerializer
 
@@ -410,14 +428,14 @@ class PropertyViewSet(viewsets.ModelViewSet):
         return (IsAuthenticated(), IsSeller())
 
     def get_queryset(self):
-        queryset = Property.objects.select_related("owner").prefetch_related("media").filter(status=Property.Status.ACTIVE)
+        queryset = Property.objects.select_related("owner", "owner__profile").prefetch_related("media").filter(status=Property.Status.ACTIVE)
         user = self.request.user
         # TODO: Separate Agent property visibility rules once Agent workflows are built.
         if user.is_authenticated and getattr(getattr(user, "profile", None), "role", None) in (
             Profile.Role.SELLER,
             Profile.Role.AGENT,
         ):
-            queryset = Property.objects.select_related("owner").prefetch_related("media").filter(Q(status=Property.Status.ACTIVE) | Q(owner=user))
+            queryset = Property.objects.select_related("owner", "owner__profile").prefetch_related("media").filter(Q(status=Property.Status.ACTIVE) | Q(owner=user))
         params = self.request.query_params
         if params.get("mine") == "true":
             queryset = queryset.filter(owner=user) if user.is_authenticated else queryset.none()
@@ -549,3 +567,18 @@ class EnquiryViewSet(viewsets.ModelViewSet):
                 if request.user.pk == enquiry.property.owner_id:
                     thread.filter(status=Enquiry.Status.PENDING).update(status=Enquiry.Status.RESPONDED)
         return Response(self.get_serializer(reply).data, status=201 if created else 200)
+
+
+class ContactInput(drf_serializers.Serializer):
+    message = drf_serializers.CharField(max_length=2000)
+
+
+class ContactView(APIView):
+    permission_classes = (IsAuthenticated,)
+
+    @extend_schema(request=ContactInput, responses={201: None})
+    def post(self, request):
+        form = ContactInput(data=request.data)
+        form.is_valid(raise_exception=True)
+        SupportMessage.objects.create(sender=request.user, message=form.validated_data["message"])
+        return Response(status=status.HTTP_201_CREATED)

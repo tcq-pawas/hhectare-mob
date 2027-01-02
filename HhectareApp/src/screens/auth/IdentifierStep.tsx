@@ -1,3 +1,5 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles, useForeground } from '../../theme/useStyles';
 import axios from 'axios';
 import React, { useState } from 'react';
 import { Text, TextInput, View } from 'react-native';
@@ -12,7 +14,7 @@ import {
   IdentifierChannel,
   validateAndNormalizeIdentifier,
 } from './authValidation';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 export function IdentifierStep({
   initialValue,
@@ -27,6 +29,9 @@ export function IdentifierStep({
     notice?: string;
   }) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const [value, setValue] = useState(initialValue);
   const [fieldError, setFieldError] = useState<string | null>(null);
   const [serverError, setServerError] = useState<string | null>(null);
@@ -37,7 +42,7 @@ export function IdentifierStep({
     setServerError(null);
     const check = validateAndNormalizeIdentifier(value);
     if (!check.valid) {
-      setFieldError(check.error ?? 'Enter a valid email or mobile number.');
+      setFieldError(check.error ?? t('Enter a valid email or mobile number.'));
       return;
     }
     setFieldError(null);
@@ -79,8 +84,8 @@ export function IdentifierStep({
 
   return (
     <View>
-      <Text style={styles.title}>Login or Sign Up</Text>
-      <Text style={styles.label}>Email or Mobile Number</Text>
+      <Text style={styles.title}>{t('Login or Sign Up')}</Text>
+      <Text style={styles.label}>{t('Email or Mobile Number')}</Text>
       <TextInput
         value={value}
         onChangeText={text => {
@@ -88,8 +93,8 @@ export function IdentifierStep({
           if (fieldError) setFieldError(null);
           if (serverError) setServerError(null);
         }}
-        placeholder="name@example.com or +91 98765 43210"
-        placeholderTextColor={colors.textMuted}
+        placeholder={t('name@example.com or +91 98765 43210')}
+        placeholderTextColor={ink(colors.textMuted)}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType="email-address"
@@ -97,20 +102,20 @@ export function IdentifierStep({
         returnKeyType="done"
         onSubmitEditing={handleContinue}
         editable={!submitting}
-        accessibilityLabel="Email or Mobile Number"
+        accessibilityLabel={t('Email or Mobile Number')}
         style={[styles.input, fieldError ? styles.inputError : null]}
       />
-      {!!fieldError && <Text style={styles.fieldError}>{fieldError}</Text>}
+      {!!fieldError && <Text style={styles.fieldError}>{t(fieldError)}</Text>}
 
       {!!serverError && (
         <View style={styles.bannerError}>
-          <Text style={styles.bannerErrorText}>{serverError}</Text>
+          <Text style={styles.bannerErrorText}>{t(serverError)}</Text>
         </View>
       )}
 
       <PrimaryButton
         loading={submitting}
-        title={submitting ? 'Checking…' : 'Continue'}
+        title={submitting ? t('Checking…') : t('Continue')}
         onPress={handleContinue}
         disabled={submitting}
         style={styles.continueButton}

@@ -1,6 +1,7 @@
+import { useStyles } from '../../theme/useStyles';
 import React from 'react';
 import { Pressable, Text, View } from 'react-native';
-import { styles } from './SectionHeading.styles';
+import { styles as baseStyles } from './SectionHeading.styles';
 
 export function SectionHeading({
   eyebrow,
@@ -15,6 +16,7 @@ export function SectionHeading({
   onAction?: () => void;
   compact?: boolean;
 }) {
+  const styles = useStyles(baseStyles);
   return (
     <View style={[styles.sectionHead, compact && styles.sectionHeadCompact]}>
       {

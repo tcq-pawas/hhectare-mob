@@ -3,6 +3,7 @@ import { client, saveSession } from './client';
 import { UserRole } from '../../types';
 
 export interface AuthUser {
+  profile_photo?: string;
   id: number;
   email: string;
   name: string;
@@ -24,7 +25,9 @@ export interface CheckIdentifierResponse {
   verified: boolean;
 }
 
+export type ProfilePhoto = { uri: string; name: string; type: string };
 export interface RegisterPayload {
+  profile_photo?: ProfilePhoto;
   terms_accepted: boolean;
   name: string;
   identifier: string;
@@ -130,9 +133,23 @@ export async function login(
 export async function register(
   payload: RegisterPayload,
 ): Promise<OtpDispatchResponse> {
+  const { profile_photo: photo, ...fields } = payload;
+  if (photo) {
+    const form = new FormData();
+    Object.entries(fields).forEach(([key, value]) => {
+      if (value !== undefined) form.append(key, String(value));
+    });
+    form.append('profile_photo', photo);
+    const { data } = await client.post<OtpDispatchResponse>(
+      '/auth/register/',
+      form,
+      { headers: { 'Content-Type': 'multipart/form-data' }, timeout: 60000 },
+    );
+    return data;
+  }
   const { data } = await client.post<OtpDispatchResponse>(
     '/auth/register/',
-    payload,
+    fields,
   );
   return data;
 }
@@ -183,4 +200,24 @@ export async function resetPassword(payload: {
     payload,
   );
   return data;
+}
+
+export async function updateProfile(name: string, photo?: ProfilePhoto | null) {
+  if (photo) {
+    const body = new FormData();
+    body.append('name', name);
+    body.append('profile_photo', photo);
+    return (
+      await client.patch<AuthUser>('/auth/me/', body, {
+        headers: { 'Content-Type': 'multipart/form-data' },
+        timeout: 60000,
+      })
+    ).data;
+  }
+  return (
+    await client.patch<AuthUser>('/auth/me/', {
+      name,
+      remove_photo: photo === null,
+    })
+  ).data;
 }

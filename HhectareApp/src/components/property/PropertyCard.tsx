@@ -1,7 +1,9 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles } from '../../theme/useStyles';
 import React, { useEffect, useState } from 'react';
 import { Image, Pressable, Text, View } from 'react-native';
 import type { Property } from '../../types';
-import { styles } from './PropertyCard.styles';
+import { styles as baseStyles } from './PropertyCard.styles';
 import { formatPrice } from './formatPrice';
 import { LineIcon } from '../ui/LineIcon';
 
@@ -18,6 +20,8 @@ export function PropertyCard({
   onSave: () => void;
   horizontal?: boolean;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const imageUris = Array.from(
     new Set(
       [
@@ -34,6 +38,7 @@ export function PropertyCard({
     setImageIndex(0);
   }, [property.id, property.image, property.media]);
 
+  const hasVideo = property.media?.some(item => item.type === 'video');
   const imageUri = imageUris[imageIndex];
 
   return (
@@ -56,12 +61,18 @@ export function PropertyCard({
           />
         ) : (
           <View style={[styles.propertyImage, styles.mediaFallback]}>
+            <LineIcon
+              name={hasVideo ? 'video' : 'photo'}
+              size={32}
+              color="#347355"
+              strokeWidth={1.4}
+            />
             <Text style={styles.fallbackLabel}>
-              {property.media?.some(item => item.type === 'video')
-                ? '▶  PROPERTY VIDEO'
+              {hasVideo
+                ? t('Video')
                 : imageUris.length
-                ? 'Photo unavailable'
-                : 'No photo uploaded'}
+                ? t('Photo unavailable')
+                : t('No photo uploaded')}
             </Text>
           </View>
         )}
@@ -83,7 +94,7 @@ export function PropertyCard({
         </View>
         {property.verified && (
           <View style={styles.verified}>
-            <Text style={styles.verifiedText}>✓ VERIFIED LAND</Text>
+            <Text style={styles.verifiedText}>{t('✓ VERIFIED LAND')}</Text>
           </View>
         )}
       </View>
@@ -93,7 +104,7 @@ export function PropertyCard({
             {property.title}
           </Text>
           <View style={styles.categoryTag}>
-            <Text style={styles.categoryTagText}>{property.category}</Text>
+            <Text style={styles.categoryTagText}>{t(property.category)}</Text>
           </View>
         </View>
         {!!property.location?.trim() && (
@@ -102,7 +113,7 @@ export function PropertyCard({
           </Text>
         )}
         <View style={styles.priceRow}>
-          <Text style={styles.price}>{formatPrice(property.price)}</Text>
+          <Text style={styles.price}>{formatPrice(property.price, t)}</Text>
           {!!property.area?.trim() &&
             property.area.trim().toLowerCase() !== 'area not specified' && (
               <Text style={styles.areaText} numberOfLines={1}>

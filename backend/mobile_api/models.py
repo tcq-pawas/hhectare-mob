@@ -13,6 +13,8 @@ class Profile(models.Model):
 
     user = models.OneToOneField(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="profile")
     role = models.CharField(max_length=16, choices=Role.choices)
+    # Small, private JPEG thumbnail returned only with the current user's account.
+    profile_photo = models.TextField(blank=True, default="")
     phone = models.CharField(max_length=20, blank=True)
     is_verified = models.BooleanField(default=False)
     # Blank for legacy profiles which predate channel verification.
@@ -186,3 +188,13 @@ class ExternalEnquiry(models.Model):
     class Meta:
         ordering = ("-updated_at",)
         constraints = [models.UniqueConstraint(fields=("buyer", "property_id"), name="unique_external_enquiry")]
+
+
+class SupportMessage(models.Model):
+    sender = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    message = models.TextField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+    resolved = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-created_at"]

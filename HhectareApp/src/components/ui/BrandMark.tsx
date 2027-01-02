@@ -1,6 +1,8 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles } from '../../theme/useStyles';
 import React from 'react';
 import { Text, View } from 'react-native';
-import { styles } from './BrandMark.styles';
+import { styles as baseStyles } from './BrandMark.styles';
 
 export function BrandMark({
   light = false,
@@ -9,6 +11,8 @@ export function BrandMark({
   light?: boolean;
   compact?: boolean;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   return (
     <View style={styles.brandRow}>
       <View style={[styles.brandIcon, light && styles.brandIconLight]}>
@@ -28,7 +32,7 @@ export function BrandMark({
           <Text
             style={[styles.brandTagline, light && styles.brandTaglineLight]}
           >
-            LAND, WITH A LITTLE MORE MEANING
+            {t('LAND, WITH A LITTLE MORE MEANING')}
           </Text>
         )}
       </View>

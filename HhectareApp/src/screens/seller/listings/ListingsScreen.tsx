@@ -1,3 +1,6 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles, useForeground } from '../../../theme/useStyles';
+import { MarketplaceScreen as Screen } from '../../../components/ui/Screen';
 import { Play, ImageOff } from 'lucide-react-native';
 import { LineIcon } from '../../../components/ui/LineIcon';
 import React, { useState } from 'react';
@@ -8,12 +11,11 @@ import { AppRoute } from '../../../navigation/routes';
 import {
   CategoryChip,
   EmptyState,
-  Screen,
   StatusPill,
   formatPrice,
 } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './ListingsScreen.styles';
+import { styles as baseStyles } from './ListingsScreen.styles';
 
 export function ListingsScreen({
   navigate,
@@ -22,6 +24,9 @@ export function ListingsScreen({
   navigate: (route: AppRoute) => void;
   onSelectProperty: (id: string) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const { properties } = useMarketplace();
   const [filter, setFilter] = useState('All');
   const rows = properties.filter(
@@ -30,13 +35,13 @@ export function ListingsScreen({
   return (
     <Screen contentStyle={styles.content}>
       <PageHeader
-        title="Your listings"
-        action="Add land"
+        title={t('Your listings')}
+        action={t('Add land')}
         actionIcon="plus"
         onAction={() => navigate('AddLand')}
       />
       <Text style={styles.subtitle}>
-        Your places, as they appear to the world.
+        {t('Your places, as they appear to the world.')}
       </Text>
       <View style={styles.filters}>
         {['All', 'Active', 'Pending', 'Draft'].map(value => (
@@ -72,21 +77,21 @@ export function ListingsScreen({
             <View style={styles.details}>
               <Text style={styles.title}>{item.title}</Text>
               <Text style={styles.meta}>
-                {item.location} · {formatPrice(item.price)}
+                {item.location} · {formatPrice(item.price, t)}
               </Text>
               <View style={styles.status}>
                 <StatusPill status={item.status} />
               </View>
             </View>
-            <LineIcon name="next" size={18} color={colors.primary} />
+            <LineIcon name="next" size={18} color={ink(colors.primary)} />
           </Pressable>
         ))
       ) : (
         <EmptyState
           icon="listings"
-          title="No listings here yet"
-          subtitle="Start with a place you believe in."
-          action="Add your land"
+          title={t('No listings here yet')}
+          subtitle={t('Start with a place you believe in.')}
+          action={t('Add your land')}
           onAction={() => navigate('AddLand')}
         />
       )}

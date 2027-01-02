@@ -1,10 +1,12 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles, useForeground } from '../../theme/useStyles';
 import React, { ComponentRef, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { PrimaryButton } from '../../components/ui';
 import { getAuthErrorMessage, resetPassword } from '../../services/api/auth';
 import { colors } from '../../theme';
 import { maskIdentifier, validatePasswordStrength } from './authValidation';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 export function ResetPasswordStep({
   identifier,
@@ -15,6 +17,9 @@ export function ResetPasswordStep({
   resetToken: string;
   onCompleted: (message: string) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -50,7 +55,7 @@ export function ResetPasswordStep({
       });
       onCompleted(
         response.message ||
-          'Password updated. Please log in with your new password.',
+          t('Password updated. Please log in with your new password.'),
       );
     } catch (error) {
       setServerError(getAuthErrorMessage(error));
@@ -62,14 +67,14 @@ export function ResetPasswordStep({
   return (
     <View>
       <View style={styles.pill}>
-        <Text style={styles.pillText}>SET NEW PASSWORD</Text>
+        <Text style={styles.pillText}>{t('SET NEW PASSWORD')}</Text>
       </View>
-      <Text style={styles.title}>Choose a new password</Text>
+      <Text style={styles.title}>{t('Choose a new password')}</Text>
       <Text style={styles.subtitle}>
-        Create a strong password for {maskIdentifier(identifier)}.
+        {t('Create a strong password for')} {maskIdentifier(identifier)}.
       </Text>
 
-      <Text style={[styles.label, styles.firstLabel]}>New Password</Text>
+      <Text style={[styles.label, styles.firstLabel]}>{t('New Password')}</Text>
       <View
         style={[
           styles.passwordBox,
@@ -82,35 +87,39 @@ export function ResetPasswordStep({
             setNewPassword(text);
             setErrors(current => ({ ...current, newPassword: '' }));
           }}
-          placeholder="Enter new password"
-          placeholderTextColor={colors.textMuted}
+          placeholder={t('Enter new password')}
+          placeholderTextColor={ink(colors.textMuted)}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           textContentType="newPassword"
           returnKeyType="next"
           onSubmitEditing={() => confirmRef.current?.focus()}
           editable={!submitting}
-          accessibilityLabel="New Password"
+          accessibilityLabel={t('New Password')}
           style={styles.passwordInput}
         />
         <Pressable
           onPress={() => setShowPassword(current => !current)}
           accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          accessibilityLabel={
+            showPassword ? t('Hide password') : t('Show password')
+          }
           style={styles.showButton}
         >
-          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.showText}>
+            {showPassword ? t('Hide') : t('Show')}
+          </Text>
         </Pressable>
       </View>
       {errors.newPassword ? (
-        <Text style={styles.fieldError}>{errors.newPassword}</Text>
+        <Text style={styles.fieldError}>{t(errors.newPassword)}</Text>
       ) : (
         <Text style={styles.hintText}>
-          Minimum 8 characters, with at least 1 letter and 1 number.
+          {t('Minimum 8 characters, with at least 1 letter and 1 number.')}
         </Text>
       )}
 
-      <Text style={styles.label}>Confirm New Password</Text>
+      <Text style={styles.label}>{t('Confirm New Password')}</Text>
       <View
         style={[
           styles.passwordBox,
@@ -124,41 +133,45 @@ export function ResetPasswordStep({
             setConfirmPassword(text);
             setErrors(current => ({ ...current, confirmPassword: '' }));
           }}
-          placeholder="Re-enter new password"
-          placeholderTextColor={colors.textMuted}
+          placeholder={t('Re-enter new password')}
+          placeholderTextColor={ink(colors.textMuted)}
           secureTextEntry={!showConfirm}
           autoCapitalize="none"
           textContentType="newPassword"
           returnKeyType="done"
           onSubmitEditing={handleSubmit}
           editable={!submitting}
-          accessibilityLabel="Confirm New Password"
+          accessibilityLabel={t('Confirm New Password')}
           style={styles.passwordInput}
         />
         <Pressable
           onPress={() => setShowConfirm(current => !current)}
           accessibilityRole="button"
           accessibilityLabel={
-            showConfirm ? 'Hide confirm password' : 'Show confirm password'
+            showConfirm
+              ? t('Hide confirm password')
+              : t('Show confirm password')
           }
           style={styles.showButton}
         >
-          <Text style={styles.showText}>{showConfirm ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.showText}>
+            {showConfirm ? t('Hide') : t('Show')}
+          </Text>
         </Pressable>
       </View>
       {!!errors.confirmPassword && (
-        <Text style={styles.fieldError}>{errors.confirmPassword}</Text>
+        <Text style={styles.fieldError}>{t(errors.confirmPassword)}</Text>
       )}
 
       {!!serverError && (
         <View style={styles.bannerError}>
-          <Text style={styles.bannerErrorText}>{serverError}</Text>
+          <Text style={styles.bannerErrorText}>{t(serverError)}</Text>
         </View>
       )}
 
       <PrimaryButton
         loading={submitting}
-        title={submitting ? 'Updating…' : 'Update Password'}
+        title={submitting ? t('Updating…') : t('Update Password')}
         onPress={handleSubmit}
         disabled={submitting}
         style={styles.continueButton}

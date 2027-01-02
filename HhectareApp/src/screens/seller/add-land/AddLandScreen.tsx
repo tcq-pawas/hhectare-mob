@@ -1,3 +1,5 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import React, { useState } from 'react';
 import { Alert, Image, Pressable, ScrollView, Text, View } from 'react-native';
 import { launchImageLibrary } from 'react-native-image-picker';
@@ -10,7 +12,7 @@ import {
   Screen,
 } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './AddLandScreen.styles';
+import { styles as baseStyles } from './AddLandScreen.styles';
 
 export interface ListingDraft {
   title: string;
@@ -33,6 +35,8 @@ export function AddLandScreen({
   initialDraft?: ListingDraft;
   onPreview: (draft: ListingDraft) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const [draft, setDraft] = useState<ListingDraft>(
     initialDraft ?? {
       title: '',
@@ -60,14 +64,14 @@ export function AddLandScreen({
         quality: 0.8,
       });
     } catch {
-      Alert.alert('Could not open your gallery', 'Please try again.');
+      Alert.alert(t('Could not open your gallery'), t('Please try again.'));
       return;
     }
     if (response.didCancel) return;
     if (response.errorCode) {
       Alert.alert(
-        'Could not open your gallery',
-        response.errorMessage || 'Please try again.',
+        t('Could not open your gallery'),
+        response.errorMessage || t('Please try again.'),
       );
       return;
     }
@@ -92,22 +96,29 @@ export function AddLandScreen({
   };
   return (
     <Screen contentStyle={styles.content}>
-      <PageHeader title="Add your land" onBack={() => navigate('SellerHome')} />
-      <Text style={styles.intro}>A good listing starts with a good story.</Text>
+      <PageHeader
+        title={t('Add your land')}
+        onBack={() => navigate('SellerHome')}
+      />
+      <Text style={styles.intro}>
+        {t('A good listing starts with a good story.')}
+      </Text>
       <View style={styles.step}>
         <Text style={styles.stepNum}>1</Text>
         <View>
-          <Text style={styles.stepTitle}>A few essentials</Text>
-          <Text style={styles.stepSub}>Tell us a little about this place.</Text>
+          <Text style={styles.stepTitle}>{t('A few essentials')}</Text>
+          <Text style={styles.stepSub}>
+            {t('Tell us a little about this place.')}
+          </Text>
         </View>
       </View>
       <Field
-        label="What would you call it?"
-        placeholder="e.g. The orchard at Mulshi"
+        label={t('What would you call it?')}
+        placeholder={t('e.g. The orchard at Mulshi')}
         value={draft.title}
         onChangeText={value => set('title', value)}
       />
-      <Text style={styles.label}>What kind of land is it?</Text>
+      <Text style={styles.label}>{t('What kind of land is it?')}</Text>
       <View style={styles.categories}>
         {landCategories.map(value => (
           <CategoryChip
@@ -119,38 +130,38 @@ export function AddLandScreen({
         ))}
       </View>
       <Field
-        label="Where can buyers find it?"
-        placeholder="Village, taluka, district"
+        label={t('Where can buyers find it?')}
+        placeholder={t('Village, taluka, district')}
         value={draft.location}
         onChangeText={value => set('location', value)}
       />
       <Field
-        label="How much land? (Acres)"
+        label={t('How much land? (Acres)')}
         placeholder="e.g. 2.5"
         keyboardType="numeric"
         value={draft.area}
         onChangeText={value => set('area', value)}
       />
       <Field
-        label="Your asking price (₹)"
+        label={t('Your asking price (₹)')}
         placeholder="e.g. 8750000"
         keyboardType="numeric"
         value={draft.price}
         onChangeText={value => set('price', value)}
       />
       <Field
-        label="What makes this place special?"
-        placeholder="Share a few details buyers would love to know…"
+        label={t('What makes this place special?')}
+        placeholder={t('Share a few details buyers would love to know…')}
         value={draft.description}
         onChangeText={value => set('description', value)}
         multiline
       />
-      <Text style={styles.label}>A first look</Text>
+      <Text style={styles.label}>{t('A first look')}</Text>
       <Pressable style={styles.photo} onPress={pickMedia}>
         <Text style={styles.plus}>＋</Text>
-        <Text style={styles.photoTitle}>Add photos or videos</Text>
+        <Text style={styles.photoTitle}>{t('Add photos or videos')}</Text>
         <Text style={styles.photoBody}>
-          Choose up to 10 items from your phone.
+          {t('Choose up to 10 items from your phone.')}
         </Text>
         <Text style={styles.photoTag}>
           {draft.media.length}/{MAX_MEDIA}
@@ -168,7 +179,7 @@ export function AddLandScreen({
                 <Image source={{ uri: media.uri }} style={styles.mediaThumb} />
               ) : (
                 <View style={[styles.mediaThumb, styles.videoThumb]}>
-                  <Text style={styles.videoText}>▶ VIDEO</Text>
+                  <Text style={styles.videoText}>{t('▶ VIDEO')}</Text>
                 </View>
               )}
               <Pressable
@@ -208,7 +219,7 @@ export function AddLandScreen({
         style={styles.previewAction}
       />
       <Text style={styles.note}>
-        Nothing is published until you’re happy with how it looks.
+        {t('Nothing is published until you’re happy with how it looks.')}
       </Text>
     </Screen>
   );

@@ -1,3 +1,5 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles } from '../../theme/useStyles';
 import React, { ComponentRef, useEffect, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { PrimaryButton } from '../../components/ui';
@@ -9,7 +11,7 @@ import {
   verifyOtp,
 } from '../../services/api/auth';
 import { IdentifierChannel, maskIdentifier } from './authValidation';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 const OTP_LENGTH = 6;
 const RESEND_SECONDS = 30;
@@ -33,6 +35,8 @@ export function OtpStep({
   onAuthenticated: (session: AuthSession) => void;
   onResetVerified: (resetToken: string) => void;
 }) {
+  const { t, hindi } = usePreferences();
+  const styles = useStyles(baseStyles);
   const [digits, setDigits] = useState<string[]>(Array(OTP_LENGTH).fill(''));
   const [secondsLeft, setSecondsLeft] = useState(RESEND_SECONDS);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -114,7 +118,7 @@ export function OtpStep({
       inputRefs.current[0]?.focus();
       setSecondsLeft(RESEND_SECONDS);
       setInfoMessage(
-        response.message || 'A new verification code has been sent.',
+        response.message || t('A new verification code has been sent.'),
       );
     } catch (error) {
       setFieldError(getAuthErrorMessage(error));
@@ -126,20 +130,29 @@ export function OtpStep({
   return (
     <View>
       <Text style={styles.title}>
-        {purpose === 'reset' ? 'Verify Password Reset' : 'Verify Your Account'}
+        {purpose === 'reset'
+          ? t('Verify Password Reset')
+          : t('Verify Your Account')}
       </Text>
       <Text style={styles.subtitle}>
-        Enter the six-digit {channel === 'email' ? 'email' : 'SMS'} code for{' '}
-        {maskIdentifier(identifier)}.
+        {hindi
+          ? `${maskIdentifier(
+              identifier,
+            )} पर भेजा गया छह अंकों का कोड दर्ज करें।`
+          : `Enter the six-digit ${
+              channel === 'email' ? 'email' : 'SMS'
+            } code for ${maskIdentifier(identifier)}.`}
       </Text>
 
       {!!infoMessage && (
         <View style={styles.bannerSuccess}>
-          <Text style={styles.bannerSuccessText}>{infoMessage}</Text>
+          <Text style={styles.bannerSuccessText}>{t(infoMessage)}</Text>
         </View>
       )}
 
-      <Text style={[styles.label, styles.firstLabel]}>Verification Code</Text>
+      <Text style={[styles.label, styles.firstLabel]}>
+        {t('Verification Code')}
+      </Text>
       <View style={styles.otpRow}>
         {digits.map((digit, index) => (
           <TextInput
@@ -169,14 +182,14 @@ export function OtpStep({
           />
         ))}
       </View>
-      {!!fieldError && <Text style={styles.fieldError}>{fieldError}</Text>}
+      {!!fieldError && <Text style={styles.fieldError}>{t(fieldError)}</Text>}
 
       <View style={styles.resendRow}>
         <Pressable
           onPress={handleResend}
           disabled={secondsLeft > 0 || resending || submitting}
           accessibilityRole="button"
-          accessibilityLabel="Resend OTP"
+          accessibilityLabel={t('Resend OTP')}
         >
           <Text
             style={[
@@ -185,10 +198,12 @@ export function OtpStep({
             ]}
           >
             {resending
-              ? 'Sending…'
+              ? t('Sending…')
               : secondsLeft > 0
-              ? `Resend OTP in ${secondsLeft}s`
-              : 'Resend OTP'}
+              ? hindi
+                ? `${secondsLeft} सेकंड बाद OTP फिर भेजें`
+                : `Resend OTP in ${secondsLeft}s`
+              : t('Resend OTP')}
           </Text>
         </Pressable>
 
@@ -196,21 +211,21 @@ export function OtpStep({
           onPress={onChangeIdentifier}
           disabled={submitting || resending}
           accessibilityRole="button"
-          accessibilityLabel="Change email or mobile number"
+          accessibilityLabel={t('Change email or mobile number')}
         >
-          <Text style={styles.changeLink}>Change email/number</Text>
+          <Text style={styles.changeLink}>{t('Change email/number')}</Text>
         </Pressable>
       </View>
 
       <PrimaryButton
         loading={submitting}
-        title={submitting ? 'Verifying…' : 'Verify'}
+        title={submitting ? t('Verifying…') : t('Verify')}
         onPress={handleVerify}
         disabled={submitting || resending}
         style={styles.continueButton}
       />
       <Text style={styles.footer}>
-        Code expires in 10 minutes. You can paste all 6 digits at once.
+        {t('Code expires in 10 minutes. You can paste all 6 digits at once.')}
       </Text>
     </View>
   );

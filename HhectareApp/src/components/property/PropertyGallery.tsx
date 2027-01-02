@@ -1,3 +1,5 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles } from '../../theme/useStyles';
 import React, { useState } from 'react';
 import {
   ActivityIndicator,
@@ -28,7 +30,7 @@ export function galleryItems(property: Pick<Property, 'image' | 'media'>) {
   return items;
 }
 
-async function playVideo(uri: string) {
+async function playVideo(uri: string, t: (key: string) => string) {
   try {
     if (!/^(https?:\/\/|file:\/\/|content:\/\/)/i.test(uri)) throw Error();
     if (
@@ -40,11 +42,16 @@ async function playVideo(uri: string) {
       await Linking.openURL(uri);
     }
   } catch {
-    Alert.alert('Video unavailable', 'Could not open this property video.');
+    Alert.alert(
+      t('Video unavailable'),
+      t('Could not open this property video.'),
+    );
   }
 }
 
 function Slide({ item, width }: { item: PropertyMedia; width: number }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>(
     'loading',
   );
@@ -53,11 +60,11 @@ function Slide({ item, width }: { item: PropertyMedia; width: number }) {
       {item.type === 'video' ? (
         <Pressable
           accessibilityRole="button"
-          onPress={() => playVideo(item.uri)}
+          onPress={() => playVideo(item.uri, t)}
           style={styles.button}
         >
           <Play color="white" size={23} fill="white" />
-          <Text style={styles.label}>Play video</Text>
+          <Text style={styles.label}>{t('Play video')}</Text>
         </Pressable>
       ) : status === 'error' ? (
         <Pressable
@@ -66,7 +73,7 @@ function Slide({ item, width }: { item: PropertyMedia; width: number }) {
           onPress={() => setStatus('loading')}
         >
           <RotateCw color="white" size={18} />
-          <Text style={styles.label}>Photo unavailable · Retry</Text>
+          <Text style={styles.label}>{t('Photo unavailable · Retry')}</Text>
         </Pressable>
       ) : (
         <>
@@ -85,6 +92,8 @@ function Slide({ item, width }: { item: PropertyMedia; width: number }) {
 }
 
 export function PropertyGallery({ property }: { property: Property }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const [width, setWidth] = useState(0);
   const [page, setPage] = useState(0);
   const items = galleryItems(property);
@@ -97,7 +106,7 @@ export function PropertyGallery({ property }: { property: Property }) {
       {!items.length ? (
         <View style={styles.slide}>
           <ImageOff color="white" size={26} />
-          <Text style={styles.label}>No media uploaded</Text>
+          <Text style={styles.label}>{t('No media uploaded')}</Text>
         </View>
       ) : (
         width > 0 && (
@@ -136,19 +145,19 @@ export function PropertyGallery({ property }: { property: Property }) {
       {video && items[page]?.type === 'image' && (
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Play property video"
+          accessibilityLabel={t('Play property video')}
           style={[styles.button, styles.video]}
-          onPress={() => playVideo(video.uri)}
+          onPress={() => playVideo(video.uri, t)}
         >
           <Play color="white" fill="white" size={15} />
-          <Text style={styles.label}>Video</Text>
+          <Text style={styles.label}>{t('Video')}</Text>
         </Pressable>
       )}
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   frame: {
     flex: 1,
     overflow: 'hidden',

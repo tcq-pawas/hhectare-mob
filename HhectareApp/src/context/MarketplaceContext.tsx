@@ -1,8 +1,10 @@
+import { usePreferences } from './Preferences';
 import React, {
   createContext,
   useContext,
   useEffect,
   useMemo,
+  useRef,
   useState,
 } from 'react';
 import { Alert, AppState } from 'react-native';
@@ -15,6 +17,9 @@ interface MarketplaceContextValue {
   properties: Property[];
   propertiesLoading: boolean;
   propertiesError: string | null;
+  notificationsRead: boolean;
+  markRead: () => void;
+  refreshing: boolean;
   reloadProperties: () => void;
   enquiries: Enquiry[];
   savedIds: string[];
@@ -30,6 +35,7 @@ interface MarketplaceContextValue {
 const MarketplaceContext = createContext<MarketplaceContextValue | null>(null);
 
 export function MarketplaceProvider({ children }: React.PropsWithChildren) {
+  const { t } = usePreferences();
   const { user, isAuthenticated } = useAuth();
   const role: UserRole = user?.role ?? 'Buyer';
   // TODO: Route Agent and Investor to dedicated feeds once built.
@@ -38,15 +44,24 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
   const [properties, setProperties] = useState<Property[]>([]);
   const [propertiesLoading, setPropertiesLoading] = useState(true);
   const [propertiesError, setPropertiesError] = useState<string | null>(null);
+  const [notificationsRead, setNotificationsRead] = useState(false);
+  const [feedRefreshing, setFeedRefreshing] = useState(false);
+  const [accountRefreshing, setAccountRefreshing] = useState(false);
+  const previousScope = useRef('');
   const [propertyReloadKey, setPropertyReloadKey] = useState(0);
   const [enquiries, setEnquiries] = useState<Enquiry[]>([]);
   const [savedIds, setSavedIds] = useState<string[]>([]);
 
   useEffect(() => {
     let active = true;
-    setProperties([]);
+    const scope = String(user?.id) + ':' + isSellerRole;
+    if (previousScope.current !== scope) {
+      previousScope.current = scope;
+      setNotificationsRead(false);
+      setProperties([]);
+      setPropertiesLoading(true);
+    }
     setPropertiesError(null);
-    setPropertiesLoading(true);
     let retry: ReturnType<typeof setTimeout> | undefined;
     const loadProperties = async (localOnly = false) => {
       const local = marketplaceApi.listLocalProperties('', isSellerRole);
@@ -87,6 +102,7 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
         warning =
           'Local listings unavailable. Connect to the Hhectare server to see them.';
       }
+      setFeedRefreshing(false);
       setPropertiesError(warning);
       setPropertiesLoading(false);
       if (warning && !isSellerRole) {
@@ -111,6 +127,7 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
   useEffect(() => {
     let active = true;
     if (!isAuthenticated) {
+      setAccountRefreshing(false);
       setSavedIds([]);
       setEnquiries([]);
       return () => {
@@ -130,20 +147,24 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
         loading = false;
       }
     };
-    refresh();
+    const initial = refresh();
     const refreshTimer = setInterval(refresh, 12000);
-    if (isBuyerRole)
-      marketplaceApi
-        .listSavedProperties()
-        .then(remote => {
-          if (active) setSavedIds(remote.map(item => item.id));
-        })
-        .catch(() => undefined);
+    const saved = isBuyerRole
+      ? marketplaceApi
+          .listSavedProperties()
+          .then(remote => {
+            if (active) setSavedIds(remote.map(item => item.id));
+          })
+          .catch(() => undefined)
+      : undefined;
+    Promise.allSettled([initial, saved]).then(() => {
+      if (active) setAccountRefreshing(false);
+    });
     return () => {
       active = false;
       clearInterval(refreshTimer);
     };
-  }, [isBuyerRole, isAuthenticated, user?.id]);
+  }, [isBuyerRole, isAuthenticated, user?.id, propertyReloadKey]);
 
   const value = useMemo<MarketplaceContextValue>(
     () => ({
@@ -151,7 +172,14 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
       properties,
       propertiesLoading,
       propertiesError,
-      reloadProperties: () => setPropertyReloadKey(current => current + 1),
+      notificationsRead,
+      markRead: () => setNotificationsRead(true),
+      refreshing: feedRefreshing || accountRefreshing,
+      reloadProperties: () => {
+        setFeedRefreshing(true);
+        setAccountRefreshing(true);
+        setPropertyReloadKey(current => current + 1);
+      },
       enquiries,
       savedIds,
       toggleSaved: id => {
@@ -172,8 +200,8 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
                 : current.filter(item => item !== id),
             );
             Alert.alert(
-              'Saved places',
-              'Unable to update saved places. Please try again.',
+              t('Saved places'),
+              t('Unable to update saved places. Please try again.'),
             );
           });
       },
@@ -193,7 +221,7 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
         try {
           const remote = await marketplaceApi.createEnquiry(
             propertyId,
-            'I am interested in this land. Please share more details.',
+            t('I am interested in this land. Please share more details.'),
           );
           setEnquiries(current => [
             remote,
@@ -202,8 +230,8 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
           return remote;
         } catch {
           Alert.alert(
-            'Enquiry not sent',
-            'Check your connection and try again.',
+            t('Enquiry not sent'),
+            t('Check your connection and try again.'),
           );
         }
       },
@@ -216,12 +244,16 @@ export function MarketplaceProvider({ children }: React.PropsWithChildren) {
       },
     }),
     [
+      t,
       role,
       isSellerRole,
       isBuyerRole,
       properties,
       propertiesLoading,
       propertiesError,
+      notificationsRead,
+      feedRefreshing,
+      accountRefreshing,
       enquiries,
       savedIds,
     ],

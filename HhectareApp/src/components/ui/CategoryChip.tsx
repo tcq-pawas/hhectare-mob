@@ -1,6 +1,8 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles } from '../../theme/useStyles';
 import React from 'react';
 import { Pressable, Text } from 'react-native';
-import { styles } from './CategoryChip.styles';
+import { styles as baseStyles } from './CategoryChip.styles';
 
 export function CategoryChip({
   label,
@@ -13,6 +15,8 @@ export function CategoryChip({
   onPress: () => void;
   compact?: boolean;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   return (
     <Pressable
       onPress={onPress}
@@ -29,7 +33,7 @@ export function CategoryChip({
           selected && styles.chipTextSelected,
         ]}
       >
-        {label}
+        {t(label)}
       </Text>
     </Pressable>
   );

@@ -1,3 +1,5 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import { browseCategories } from './filterProperties';
 import { PriceRangeControl } from './PriceRangeControl';
 import { ALL_PRICES, PriceRange } from './priceRange';
@@ -7,7 +9,7 @@ import { colors } from '../../../theme';
 
 import { CategoryChip, PrimaryButton, Screen } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './FiltersScreen.styles';
+import { styles as baseStyles } from './FiltersScreen.styles';
 
 type Filters = {
   category: string;
@@ -24,6 +26,8 @@ export function FiltersScreen({
   onApply: (filters: Filters) => void;
   onBack: () => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const [range, setRange] = useState(initial.priceRange);
   const [category, onCategory] = useState(initial.category);
   const [verified, onVerified] = useState(initial.verified);
@@ -36,24 +40,26 @@ export function FiltersScreen({
   }
   return (
     <Screen contentStyle={styles.content}>
-      <PageHeader title="A few good filters" onBack={onBack} />
-      <Text style={styles.label}>LAND TYPE</Text>
+      <PageHeader title={t('A few good filters')} onBack={onBack} />
+      <Text style={styles.label}>{t('LAND TYPE')}</Text>
       <View style={styles.chips}>
         {browseCategories.map(value => (
           <CategoryChip
             key={value}
-            label={value === 'All' ? 'All land' : value}
+            label={value === 'All' ? t('All land') : value}
             selected={category === value}
             onPress={() => onCategory(value)}
           />
         ))}
       </View>
-      <Text style={[styles.label, styles.priceLabel]}>PRICE RANGE</Text>
+      <Text style={[styles.label, styles.priceLabel]}>{t('PRICE RANGE')}</Text>
       <PriceRangeControl range={range} onChange={setRange} />
       <View style={styles.switchRow}>
         <View style={styles.flexItem}>
-          <Text style={styles.switchTitle}>Verified listings only</Text>
-          <Text style={styles.switchHint}>Reviewed ownership details</Text>
+          <Text style={styles.switchTitle}>{t('Verified listings only')}</Text>
+          <Text style={styles.switchHint}>
+            {t('Reviewed ownership details')}
+          </Text>
         </View>
         <Switch
           value={verified}
@@ -62,7 +68,7 @@ export function FiltersScreen({
           thumbColor="#fff"
         />
       </View>
-      <Text style={[styles.label, styles.sortLabel]}>SORT BY</Text>
+      <Text style={[styles.label, styles.sortLabel]}>{t('SORT BY')}</Text>
       <View style={styles.chips}>
         {['Recommended', 'Price: low to high', 'Price: high to low'].map(
           value => (
@@ -77,13 +83,13 @@ export function FiltersScreen({
       </View>
       <View style={styles.buttons}>
         <PrimaryButton
-          title="Reset"
+          title={t('Reset')}
           outline
           onPress={onReset}
           style={styles.flexItem}
         />
         <PrimaryButton
-          title="Show places"
+          title={t('Show places')}
           tone="gold"
           disabled={range.max !== null && range.min > range.max}
           onPress={() =>

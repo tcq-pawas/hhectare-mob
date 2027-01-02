@@ -1,8 +1,10 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import React from 'react';
 import { AppRoute } from '../../../navigation/routes';
 import { EmptyState, Screen } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './SimpleStateScreen.styles';
+import { styles as baseStyles } from './SimpleStateScreen.styles';
 
 export function SimpleStateScreen({
   kind,
@@ -11,22 +13,28 @@ export function SimpleStateScreen({
   kind: 'offline' | 'empty';
   navigate: (route: AppRoute) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   return (
     <Screen contentStyle={styles.content}>
       <PageHeader
-        title={kind === 'offline' ? 'A little pause' : 'A fresh start'}
+        title={kind === 'offline' ? t('A little pause') : t('A fresh start')}
       />
       <EmptyState
         icon={kind === 'offline' ? 'offline' : 'home'}
         title={
-          kind === 'offline' ? 'The signal wandered off' : 'A place to begin'
+          kind === 'offline'
+            ? t('The signal wandered off')
+            : t('A place to begin')
         }
         subtitle={
           kind === 'offline'
-            ? 'Check your connection and we’ll bring the good places back.'
-            : 'There’s nothing here just yet. When the time is right, we’ll be ready.'
+            ? t('Check your connection and we’ll bring the good places back.')
+            : t(
+                'There’s nothing here just yet. When the time is right, we’ll be ready.',
+              )
         }
-        action={kind === 'offline' ? 'Try again' : 'Explore land'}
+        action={kind === 'offline' ? t('Try again') : t('Explore land')}
         onAction={() => navigate('BuyerHome')}
       />
     </Screen>

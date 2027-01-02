@@ -709,3 +709,79 @@ def test_truncated_listing_is_not_published(api_client):
     assert response.status_code == 400
     assert "media" in response.json()
     assert api_client.get(endpoint + "?mine=true").json() == []
+
+
+@pytest.mark.django_db
+@pytest.mark.parametrize("role", ["Buyer", "Seller"])
+def test_optional_profile_photo(api_client, monkeypatch, role):
+    from base64 import b64decode
+    from io import BytesIO
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    monkeypatch.setattr("mobile_api.otp.send_otp", lambda *args: None)
+    payload = dict(identifier="9876543210", name="Test User", role=role, terms_accepted=True,
+                   password="ExamplePass123", password2="ExamplePass123")
+    payload["profile_photo"] = SimpleUploadedFile("bad.jpg", b"not a photo", "image/jpeg")
+    bad = api_client.post(AUTH+"register/", payload, format="multipart")
+    assert bad.status_code == 400 and "profile_photo" in bad.json()
+    buffer = BytesIO()
+    Image.new("RGB", (450, 320), "green").save(buffer, "PNG")
+    payload["profile_photo"] = SimpleUploadedFile("me.png", buffer.getvalue(), "image/png")
+    result = api_client.post(AUTH+"register/", payload, format="multipart")
+    assert result.status_code == 201, result.content
+    assert "profile_photo" not in result.json()
+    _, code = issue_otp("+919876543210", OTP.Channel.SMS, OTP.Purpose.REGISTER)
+    verification = api_client.post(AUTH+"verify-otp/", dict(identifier="9876543210", code=code, purpose="register"), format="json")
+    avatar = verification.json()["user"]["profile_photo"]
+    assert avatar.startswith("data:image/jpeg;base64,")
+    assert Image.open(BytesIO(b64decode(avatar.split(",")[1]))).size == (256, 256)
+    login = api_client.post(AUTH+"login/", dict(identifier="9876543210", password=payload["password"]), format="json")
+    assert login.json()["user"]["profile_photo"] == avatar
+    api_client.credentials(HTTP_AUTHORIZATION="Bearer " + login.json()["access"])
+    assert api_client.get(AUTH+"me/").json()["profile_photo"] == avatar
+
+
+@pytest.mark.django_db
+def test_edit_profile(api_client):
+    from io import BytesIO
+    from django.core.files.uploadedfile import SimpleUploadedFile
+    from PIL import Image
+
+    url = AUTH + "me/"
+    assert api_client.patch(url, {"name": "Test"}).status_code in (401, 403)
+    user = _create_user()
+    api_client.force_authenticate(user=user)
+    assert api_client.patch(url, {"name": " "}).status_code == 400
+    buffer = BytesIO()
+    Image.new("RGB", (64, 64)).save(buffer, "PNG")
+    photo = SimpleUploadedFile("me.png", buffer.getvalue(), "image/png")
+    result = api_client.patch(url, {"profile_photo": photo, "role": "Seller"}, format="multipart")
+    assert result.status_code == 200
+    avatar = result.json()["profile_photo"]
+    assert avatar.startswith("data:image/jpeg;base64,")
+    assert result.json()["role"] == Profile.Role.BUYER
+    assert api_client.patch(url, {"name": " Ravi   Kumar "}).json()["profile_photo"] == avatar
+    user.refresh_from_db()
+    assert user.get_full_name() == "Ravi Kumar"
+    assert api_client.patch(url, {"remove_photo": True}, format="json").json()["profile_photo"] == ""
+    assert not Profile.objects.get(user=user).profile_photo
+
+
+@pytest.mark.django_db
+def test_contact_uses_signed_in_sender(api_client):
+    from mobile_api.models import SupportMessage
+    url = "/api/mobile/v1/contact/"
+    assert api_client.post(url, {"message": "Help"}).status_code == 401
+    user = _create_user()
+    api_client.force_authenticate(user=user)
+    assert api_client.post(url, {"message": " "}).status_code == 400
+    assert api_client.post(url, {"message": " Find an agent ", "sender": 999}).status_code == 201
+    assert SupportMessage.objects.get(sender=user).message == "Find an agent"
+    from django.core.management import call_command
+    from io import StringIO
+    output = StringIO()
+    call_command("support_inbox", stdout=output)
+    assert "Find an agent" in output.getvalue()
+    call_command("support_inbox", resolve=SupportMessage.objects.get().pk, stdout=output)
+    assert SupportMessage.objects.get().resolved

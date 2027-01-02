@@ -134,3 +134,7 @@ Keep category/status values consistent in both Django models and the TypeScript 
 ## OTP authentication
 
 See [authentication contracts and Windows testing](AUTHENTICATION.md). The server issues JWTs after verification or verified password login. Registration, resend and password recovery use the same delivery service in `mobile_api/otp.py`.
+
+### Contact messages
+
+Signed-in users can send up to 2,000 characters via POST `/api/mobile/v1/contact/`. In the backend directory, run `python manage.py support_inbox --settings=config.local_server` to read open messages. Use `--resolve ID` after following up with the sender. The inbox contains private contact information and should only be read by support staff.

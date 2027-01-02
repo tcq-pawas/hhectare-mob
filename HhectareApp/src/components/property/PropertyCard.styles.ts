@@ -4,6 +4,7 @@ import { colors, radius, shadows } from '../../theme';
 export const styles = StyleSheet.create({
   fallbackLabel: { color: '#064638', fontSize: 13, fontWeight: '700' },
   mediaFallback: {
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: '#DCE2D8',

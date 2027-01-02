@@ -1,15 +1,19 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import React from 'react';
 import { Alert, Text, View } from 'react-native';
 import { AppRoute } from '../../../navigation/routes';
 import { PrimaryButton, Screen } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './SubscriptionPlansScreen.styles';
+import { styles as baseStyles } from './SubscriptionPlansScreen.styles';
 
 export function SubscriptionPlansScreen({
   navigate,
 }: {
   navigate: (route: AppRoute) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const plans = [
     {
       name: 'A good beginning',
@@ -43,33 +47,37 @@ export function SubscriptionPlansScreen({
   return (
     <Screen contentStyle={styles.content}>
       <PageHeader
-        title="A plan for every place"
+        title={t('A plan for every place')}
         onBack={() => navigate('Profile')}
       />
       <Text style={styles.intro}>
-        Find the right way to bring your land to life.
+        {t('Find the right way to bring your land to life.')}
       </Text>
       {plans.map(plan => (
         <View
           key={plan.name}
           style={[styles.plan, plan.popular && styles.popular]}
         >
-          {plan.popular && <Text style={styles.badge}>A LITTLE EXTRA ✦</Text>}
-          <Text style={styles.planName}>{plan.name}</Text>
+          {plan.popular && (
+            <Text style={styles.badge}>{t('A LITTLE EXTRA ✦')}</Text>
+          )}
+          <Text style={styles.planName}>{t(plan.name)}</Text>
           <Text style={styles.price}>
-            {plan.price}
+            {t(plan.price)}
             <Text style={styles.per}>
               {plan.price === 'Free' ? '  / always' : '  / month'}
             </Text>
           </Text>
           {plan.features.map(feature => (
             <Text key={feature} style={styles.feature}>
-              ✓ {feature}
+              ✓ {t(feature)}
             </Text>
           ))}
           <PrimaryButton
             title={
-              plan.price === 'Free' ? 'Your current plan' : 'Choose this plan'
+              plan.price === 'Free'
+                ? t('Your current plan')
+                : t('Choose this plan')
             }
             tone={plan.popular ? 'gold' : 'green'}
             outline={plan.price === 'Free'}

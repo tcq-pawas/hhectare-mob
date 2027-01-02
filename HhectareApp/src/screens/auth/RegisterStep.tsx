@@ -1,3 +1,7 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles, useForeground } from '../../theme/useStyles';
+import { ProfilePhotoPicker } from './ProfilePhotoPicker';
+import type { ProfilePhoto } from '../../services/api/auth';
 import React, { ComponentRef, useRef, useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
 import { PrimaryButton } from '../../components/ui';
@@ -10,7 +14,7 @@ import {
   normalizeIndianPhone,
   validatePasswordStrength,
 } from './authValidation';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 const ROLE_OPTIONS = [
   { value: 'Buyer', label: 'Register as Customer', icon: UserRoundPlus },
@@ -32,8 +36,12 @@ export function RegisterStep({
     notice: string;
   }) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const [role, setRole] =
     useState<(typeof ROLE_OPTIONS)[number]['value']>('Buyer');
+  const [photo, setPhoto] = useState<ProfilePhoto>();
   const [fullName, setFullName] = useState('');
   const [secondaryContact, setSecondaryContact] = useState('');
   const [password, setPassword] = useState('');
@@ -111,6 +119,7 @@ export function RegisterStep({
       const response = await register({
         role,
         name: cleanedName,
+        ...(photo ? { profile_photo: photo } : {}),
         terms_accepted: acceptedTerms,
         identifier,
         ...(optionalEmail ? { email: optionalEmail } : {}),
@@ -133,14 +142,19 @@ export function RegisterStep({
   return (
     <View>
       <View style={styles.pill}>
-        <Text style={styles.pillText}>CREATE ACCOUNT</Text>
+        <Text style={styles.pillText}>{t('CREATE ACCOUNT')}</Text>
       </View>
-      <Text style={styles.title}>Complete your profile</Text>
+      <Text style={styles.title}>{t('Complete your profile')}</Text>
       <Text style={styles.subtitle}>
-        Just a few basic details to set up your Hhectare account.
+        {t('Just a few basic details to set up your Hhectare account.')}
       </Text>
 
-      <Text style={[styles.label, styles.firstLabel]}>Account Type</Text>
+      <ProfilePhotoPicker
+        photo={photo}
+        onChange={setPhoto}
+        disabled={submitting}
+      />
+      <Text style={[styles.label, styles.firstLabel]}>{t('Account Type')}</Text>
       <View style={styles.roleGrid}>
         {ROLE_OPTIONS.map(option => {
           const selected = role === option.value;
@@ -155,44 +169,44 @@ export function RegisterStep({
               accessibilityLabel={`Account type ${option.label}`}
               style={[styles.roleChip, selected && styles.roleChipSelected]}
             >
-              <Icon size={21} color={selected ? '#fff' : colors.primary} />
+              <Icon size={21} color={ink(selected ? '#fff' : colors.primary)} />
               <Text
                 style={[
                   styles.roleChipText,
                   selected && styles.roleChipTextSelected,
                 ]}
               >
-                {option.label}
+                {t(option.label)}
               </Text>
             </Pressable>
           );
         })}
       </View>
 
-      <Text style={styles.label}>Full Name</Text>
+      <Text style={styles.label}>{t('Full Name')}</Text>
       <TextInput
         value={fullName}
         onChangeText={text => {
           setFullName(text);
           clearError('name');
         }}
-        placeholder="Your full name"
-        placeholderTextColor={colors.textMuted}
+        placeholder={t('Your full name')}
+        placeholderTextColor={ink(colors.textMuted)}
         autoCapitalize="words"
         autoCorrect={false}
         textContentType="name"
         returnKeyType="next"
         onSubmitEditing={() => secondaryRef.current?.focus()}
         editable={!submitting}
-        accessibilityLabel="Full Name"
+        accessibilityLabel={t('Full Name')}
         style={[styles.input, errors.name ? styles.inputError : null]}
       />
-      {!!errors.name && <Text style={styles.fieldError}>{errors.name}</Text>}
+      {!!errors.name && <Text style={styles.fieldError}>{t(errors.name)}</Text>}
 
       <View style={[styles.identifierBanner, styles.consentBanner]}>
         <View style={styles.consentCopy}>
           <Text style={[styles.hintText, styles.consentHint]}>
-            {channel === 'email' ? 'Email Address' : 'Mobile Number'}
+            {channel === 'email' ? t('Email Address') : t('Mobile Number')}
           </Text>
           <Text style={styles.identifierBannerText} numberOfLines={1}>
             {identifier}
@@ -202,17 +216,17 @@ export function RegisterStep({
           onPress={onChangeIdentifier}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel="Change email or mobile number"
+          accessibilityLabel={t('Change email or mobile number')}
           hitSlop={8}
         >
-          <Text style={styles.changeLink}>Change</Text>
+          <Text style={styles.changeLink}>{t('Change')}</Text>
         </Pressable>
       </View>
 
       <Text style={styles.label}>
         {channel === 'email'
-          ? 'Mobile Number (Optional)'
-          : 'Email Address (Optional)'}
+          ? t('Mobile Number (Optional)')
+          : t('Email Address (Optional)')}
       </Text>
       <TextInput
         ref={secondaryRef}
@@ -224,7 +238,7 @@ export function RegisterStep({
         placeholder={
           channel === 'email' ? '+91 98765 43210' : 'name@example.com'
         }
-        placeholderTextColor={colors.textMuted}
+        placeholderTextColor={ink(colors.textMuted)}
         autoCapitalize="none"
         autoCorrect={false}
         keyboardType={channel === 'email' ? 'phone-pad' : 'email-address'}
@@ -233,16 +247,16 @@ export function RegisterStep({
         editable={!submitting}
         accessibilityLabel={
           channel === 'email'
-            ? 'Optional Mobile Number'
-            : 'Optional Email Address'
+            ? t('Optional Mobile Number')
+            : t('Optional Email Address')
         }
         style={[styles.input, errors.secondary ? styles.inputError : null]}
       />
       {!!errors.secondary && (
-        <Text style={styles.fieldError}>{errors.secondary}</Text>
+        <Text style={styles.fieldError}>{t(errors.secondary)}</Text>
       )}
 
-      <Text style={styles.label}>Password</Text>
+      <Text style={styles.label}>{t('Password')}</Text>
       <View
         style={[styles.passwordBox, errors.password ? styles.inputError : null]}
       >
@@ -253,35 +267,39 @@ export function RegisterStep({
             setPassword(text);
             clearError('password');
           }}
-          placeholder="Create a password"
-          placeholderTextColor={colors.textMuted}
+          placeholder={t('Create a password')}
+          placeholderTextColor={ink(colors.textMuted)}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           textContentType="newPassword"
           returnKeyType="next"
           onSubmitEditing={() => confirmRef.current?.focus()}
           editable={!submitting}
-          accessibilityLabel="Password"
+          accessibilityLabel={t('Password')}
           style={styles.passwordInput}
         />
         <Pressable
           onPress={() => setShowPassword(current => !current)}
           accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          accessibilityLabel={
+            showPassword ? t('Hide password') : t('Show password')
+          }
           style={styles.showButton}
         >
-          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.showText}>
+            {showPassword ? t('Hide') : t('Show')}
+          </Text>
         </Pressable>
       </View>
       {errors.password ? (
-        <Text style={styles.fieldError}>{errors.password}</Text>
+        <Text style={styles.fieldError}>{t(errors.password)}</Text>
       ) : (
         <Text style={styles.hintText}>
-          Minimum 8 characters, with at least 1 letter and 1 number.
+          {t('Minimum 8 characters, with at least 1 letter and 1 number.')}
         </Text>
       )}
 
-      <Text style={styles.label}>Confirm Password</Text>
+      <Text style={styles.label}>{t('Confirm Password')}</Text>
       <View
         style={[
           styles.passwordBox,
@@ -295,30 +313,34 @@ export function RegisterStep({
             setConfirmPassword(text);
             clearError('confirmPassword');
           }}
-          placeholder="Re-enter your password"
-          placeholderTextColor={colors.textMuted}
+          placeholder={t('Re-enter your password')}
+          placeholderTextColor={ink(colors.textMuted)}
           secureTextEntry={!showConfirm}
           autoCapitalize="none"
           textContentType="newPassword"
           returnKeyType="done"
           onSubmitEditing={handleCreateAccount}
           editable={!submitting}
-          accessibilityLabel="Confirm Password"
+          accessibilityLabel={t('Confirm Password')}
           style={styles.passwordInput}
         />
         <Pressable
           onPress={() => setShowConfirm(current => !current)}
           accessibilityRole="button"
           accessibilityLabel={
-            showConfirm ? 'Hide confirm password' : 'Show confirm password'
+            showConfirm
+              ? t('Hide confirm password')
+              : t('Show confirm password')
           }
           style={styles.showButton}
         >
-          <Text style={styles.showText}>{showConfirm ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.showText}>
+            {showConfirm ? t('Hide') : t('Show')}
+          </Text>
         </Pressable>
       </View>
       {!!errors.confirmPassword && (
-        <Text style={styles.fieldError}>{errors.confirmPassword}</Text>
+        <Text style={styles.fieldError}>{t(errors.confirmPassword)}</Text>
       )}
 
       <Pressable
@@ -328,7 +350,7 @@ export function RegisterStep({
         }}
         accessibilityRole="checkbox"
         accessibilityState={{ checked: acceptedTerms }}
-        accessibilityLabel="Accept Terms and Privacy Policy"
+        accessibilityLabel={t('Accept Terms and Privacy Policy')}
         style={styles.termsRow}
       >
         <View
@@ -337,20 +359,22 @@ export function RegisterStep({
           {acceptedTerms && <Text style={styles.checkboxTick}>✓</Text>}
         </View>
         <Text style={styles.rememberText}>
-          I agree to Hhectare’s Terms of Service and Privacy Policy.
+          {t('I agree to Hhectare’s Terms of Service and Privacy Policy.')}
         </Text>
       </Pressable>
-      {!!errors.terms && <Text style={styles.fieldError}>{errors.terms}</Text>}
+      {!!errors.terms && (
+        <Text style={styles.fieldError}>{t(errors.terms)}</Text>
+      )}
 
       {!!serverError && (
         <View style={styles.bannerError}>
-          <Text style={styles.bannerErrorText}>{serverError}</Text>
+          <Text style={styles.bannerErrorText}>{t(serverError)}</Text>
         </View>
       )}
 
       <PrimaryButton
         loading={submitting}
-        title={submitting ? 'Creating account…' : 'Create Account'}
+        title={submitting ? t('Creating account…') : t('Create Account')}
         onPress={handleCreateAccount}
         disabled={submitting}
         style={styles.continueButton}

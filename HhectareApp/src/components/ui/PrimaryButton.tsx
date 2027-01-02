@@ -1,6 +1,7 @@
+import { useStyles } from '../../theme/useStyles';
 import React from 'react';
 import { ActivityIndicator, Pressable, Text } from 'react-native';
-import { styles } from './PrimaryButton.styles';
+import { styles as baseStyles } from './PrimaryButton.styles';
 
 export function PrimaryButton({
   title,
@@ -21,6 +22,7 @@ export function PrimaryButton({
   loading?: boolean;
   style?: object;
 }) {
+  const styles = useStyles(baseStyles);
   return (
     <Pressable
       onPress={onPress}

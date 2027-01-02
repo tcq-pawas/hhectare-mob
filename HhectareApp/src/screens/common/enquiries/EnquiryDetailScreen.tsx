@@ -1,3 +1,5 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import { EnquiryChat } from './EnquiryChat';
 import { Image, Text, View } from 'react-native';
 import { useMarketplace } from '../../../context/MarketplaceContext';
@@ -9,7 +11,7 @@ import {
 } from '../../../components/ui';
 import { EnquiryIllustration } from './EnquiryIllustration';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './EnquiriesScreen.styles';
+import { styles as baseStyles } from './EnquiriesScreen.styles';
 
 export function EnquiryDetailScreen({
   id,
@@ -20,6 +22,8 @@ export function EnquiryDetailScreen({
   onBack: () => void;
   onOpenEnquiries: () => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const { enquiries, properties, updateEnquiry, role } = useMarketplace();
   const incoming = role === 'Seller' || role === 'Agent';
   const enquiry = enquiries.find(item => item.id === id);
@@ -27,18 +31,19 @@ export function EnquiryDetailScreen({
   if (!enquiry)
     return (
       <Screen contentStyle={styles.inbox}>
-        <PageHeader title="Conversation" onBack={onBack} />
+        <PageHeader title={t('Conversation')} onBack={onBack} />
         <View style={styles.empty}>
           <EnquiryIllustration />
           <Text accessibilityRole="header" style={styles.emptyTitle}>
-            Conversation unavailable
+            {t('Conversation unavailable')}
           </Text>
           <Text style={styles.hint}>
-            We couldn’t open this conversation. Check your enquiries for the
-            latest messages.
+            {t(
+              'We couldn’t open this conversation. Check your enquiries for the latest messages.',
+            )}
           </Text>
           <PrimaryButton
-            title="View enquiries"
+            title={t('View enquiries')}
             onPress={onOpenEnquiries}
             style={styles.cta}
           />
@@ -48,7 +53,7 @@ export function EnquiryDetailScreen({
   if (enquiry.teamRequest)
     return (
       <Screen contentStyle={styles.inbox}>
-        <PageHeader title="Request details" onBack={onBack} />
+        <PageHeader title={t('Request details')} onBack={onBack} />
         <View style={styles.card}>
           <Text style={styles.propertyTitle}>{enquiry.propertyTitle}</Text>
           <Text style={styles.preview}>{enquiry.opening}</Text>
@@ -58,18 +63,20 @@ export function EnquiryDetailScreen({
           </View>
         </View>
         <View style={styles.card}>
-          <Text style={styles.name}>Hhectare team</Text>
+          <Text style={styles.name}>{t('Hhectare team')}</Text>
           <Text style={styles.preview}>
             {enquiry.teamResponse ||
-              'Your request is in the Hhectare inbox. A reply will appear here. No message was sent directly to the external seller.'}
+              t(
+                'Your request is in the Hhectare inbox. A reply will appear here. No message was sent directly to the external seller.',
+              )}
           </Text>
         </View>
-        <PrimaryButton title="My enquiries" onPress={onOpenEnquiries} />
+        <PrimaryButton title={t('My enquiries')} onPress={onOpenEnquiries} />
       </Screen>
     );
   return (
     <Screen scroll={false} contentStyle={styles.thread}>
-      <PageHeader title="Conversation" onBack={onBack} />
+      <PageHeader title={t('Conversation')} onBack={onBack} />
       <EnquiryChat
         key={enquiry.id}
         enquiry={enquiry}
@@ -85,14 +92,14 @@ export function EnquiryDetailScreen({
           )}
           <View style={styles.identity}>
             <Text style={styles.propertyTitle}>
-              {property?.title || enquiry.propertyTitle || 'Land enquiry'}
+              {property?.title || enquiry.propertyTitle || t('Land enquiry')}
             </Text>
             {!!property?.location && (
               <Text style={styles.date}>{property.location}</Text>
             )}
             {property && (
               <Text style={styles.price}>
-                {formatPrice(property.price)} · {property.area}
+                {formatPrice(property.price, t)} · {property.area}
               </Text>
             )}
           </View>
@@ -102,12 +109,12 @@ export function EnquiryDetailScreen({
           <View style={styles.actions}>
             <PrimaryButton
               small
-              title="Mark as responded"
+              title={t('Mark as responded')}
               onPress={() => updateEnquiry(enquiry.id, 'Responded')}
             />
             <PrimaryButton
               small
-              title="Schedule a visit"
+              title={t('Schedule a visit')}
               outline
               onPress={() => updateEnquiry(enquiry.id, 'Scheduled')}
             />

@@ -1,3 +1,7 @@
+from base64 import b64encode
+from io import BytesIO
+
+from PIL import Image, ImageOps
 from django.contrib.auth import get_user_model
 from django.contrib.auth.password_validation import validate_password
 from rest_framework_simplejwt.authentication import JWTAuthentication
@@ -28,6 +32,7 @@ class SessionRefreshSerializer(TokenRefreshSerializer):
 
 
 class UserSerializer(serializers.ModelSerializer):
+    profile_photo = serializers.CharField(source="profile.profile_photo", read_only=True)
     name = serializers.SerializerMethodField()
     role = serializers.CharField(source="profile.role", read_only=True)
     phone = serializers.CharField(source="profile.phone", read_only=True)
@@ -37,7 +42,7 @@ class UserSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = User
-        fields = ("id", "email", "name", "role", "phone", "is_verified", "agency_name", "rera_number")
+        fields = ("id", "email", "name", "profile_photo", "role", "phone", "is_verified", "agency_name", "rera_number")
 
     def get_name(self, user) -> str:
         return user.get_full_name() or user.username
@@ -53,9 +58,44 @@ class CheckIdentifierSerializer(serializers.Serializer):
         return attrs
 
 
-class RegisterSerializer(serializers.Serializer):
-    terms_accepted = serializers.BooleanField()
+class ProfileFields(serializers.Serializer):
+    profile_photo = serializers.ImageField(required=False, write_only=True)
     name = serializers.CharField(max_length=150)
+
+    def validate_profile_photo(self, value):
+        if value.size > 5 * 1024 * 1024:
+            raise serializers.ValidationError("Choose a profile photo smaller than 5 MB.")
+        try:
+            value.seek(0)
+            with Image.open(value) as image:
+                if image.width * image.height > 16_000_000:
+                    raise serializers.ValidationError("Choose a lower resolution profile photo.")
+                avatar = ImageOps.fit(ImageOps.exif_transpose(image).convert("RGB"), (256, 256))
+                output = BytesIO()
+                avatar.save(output, "JPEG", quality=85, optimize=True)
+                return "data:image/jpeg;base64," + b64encode(output.getvalue()).decode("ascii")
+        except (OSError, ValueError, Image.DecompressionBombError) as error:
+            raise serializers.ValidationError("Choose a valid profile photo.") from error
+
+    def validate_name(self, value):
+        cleaned = " ".join(value.split())
+        if len(cleaned) < 2:
+            raise serializers.ValidationError("Full name must be at least 2 characters.")
+        return cleaned
+
+class ProfileUpdateSerializer(ProfileFields):
+    remove_photo = serializers.BooleanField(required=False)
+
+    def validate(self, attrs):
+        if attrs.get("remove_photo") and "profile_photo" in attrs:
+            raise serializers.ValidationError("Choose either a photo or removal.")
+        if not attrs:
+            raise serializers.ValidationError("No profile changes provided.")
+        return attrs
+
+
+class RegisterSerializer(ProfileFields):
+    terms_accepted = serializers.BooleanField()
     identifier = serializers.CharField(max_length=255, required=False, allow_blank=True)
     email = serializers.EmailField(required=False, allow_blank=True)
     phone = serializers.CharField(max_length=20, required=False, allow_blank=True)
@@ -64,12 +104,6 @@ class RegisterSerializer(serializers.Serializer):
     role = serializers.ChoiceField(choices=Profile.Role.choices, default=Profile.Role.BUYER)
     agency_name = serializers.CharField(max_length=140, required=False, allow_blank=True)
     rera_number = serializers.CharField(max_length=64, required=False, allow_blank=True)
-
-    def validate_name(self, value):
-        cleaned = " ".join(value.split())
-        if len(cleaned) < 2:
-            raise serializers.ValidationError("Full name must be at least 2 characters.")
-        return cleaned
 
     def validate_password(self, value):
         return _validate_strong_password(value)
@@ -134,6 +168,7 @@ class RegisterSerializer(serializers.Serializer):
             phone=phone,
             is_verified=False,
             primary_channel=validated_data["primary_channel"],
+            profile_photo=validated_data.get("profile_photo", ""),
             agency_name=agency_name if role == Profile.Role.AGENT else "",
             rera_number=rera_number if role == Profile.Role.AGENT else "",
         )
@@ -219,6 +254,11 @@ class PropertyMediaSerializer(serializers.ModelSerializer):
 
 
 class PropertySerializer(serializers.ModelSerializer):
+    agent_listing = serializers.SerializerMethodField()
+
+    def get_agent_listing(self, obj) -> bool:
+        return getattr(getattr(obj.owner, "profile", None), "role", None) == Profile.Role.AGENT
+
     seller = serializers.SerializerMethodField()
     area = serializers.DecimalField(max_digits=12, decimal_places=2)
     status = serializers.ChoiceField(choices=Property.Status.choices, required=False, default=Property.Status.ACTIVE)
@@ -227,7 +267,7 @@ class PropertySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Property
-        fields = ("id", "title", "category", "location", "district", "area", "area_unit", "price", "image", "media", "description", "verified", "status", "views", "seller", "created_at")
+        fields = ("id", "title", "category", "location", "district", "area", "area_unit", "price", "image", "media", "description", "verified", "status", "views", "seller", "agent_listing", "created_at")
         read_only_fields = ("id", "views", "created_at")
 
     def get_seller(self, obj) -> str:

@@ -25,6 +25,7 @@ The proposed adapter uses HTTPS POST with Bearer authentication. Send receives J
 | POST `/auth/reset-password/` | `{"identifier":"member@example.org","reset_token":"<signed grant>","new_password":"<new password>","new_password2":"<new password>"}` | 200 `{"message":"Password updated successfully. You can now log in."}` | 400 invalid, expired or reused grant, invalid password |
 | POST `/auth/refresh/` | `{"refresh":"<refresh JWT>"}` | 200 `{"access":"<new access JWT>","refresh":"<new refresh JWT>"}` | 400 missing token, 401 expired or revoked |
 | GET `/auth/me/` | Header `Authorization: Bearer <access JWT>` | 200 user object shown inside the session below | 401 missing, expired or revoked access |
+| PATCH `/auth/me/` | Bearer token and optional `name`, `profile_photo` (multipart) or `remove_photo` (boolean) | 200 updated user. Omitted fields stay unchanged. | 400 invalid name, image or conflicting photo options. 401 invalid session. |
 
 Example session
 
@@ -39,6 +40,8 @@ Example session
   }
 }
 ```
+
+Registration accepts JSON when the user skips the optional profile photo. To include a photo, send the same fields as multipart form data with a single `profile_photo` image (up to 5 MB and 16 megapixels). Django stores a 256 × 256 JPEG thumbnail on the profile. The signed-in user receives `profile_photo` as a data URI after verification, at login and through `/auth/me/`. An empty value uses the default person icon.
 
 A new identifier returns two false flags. An existing unverified account returns true and false, then the app requests a registration resend. Use the original contact to verify or recover the account. Either saved contact works for password login. A phone-first registration can supply an optional `email`. Agent fields are optional. Passwords require at least eight characters including a letter and a digit and must pass Django password validation.
 

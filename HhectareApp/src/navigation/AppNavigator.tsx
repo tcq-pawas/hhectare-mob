@@ -1,4 +1,10 @@
 import {
+  TradeScreen,
+  AgentsScreen,
+  ContactScreen,
+} from '../screens/common/MenuPages';
+import { useStyles } from '../theme/useStyles';
+import {
   toBrowseCategory,
   toHomeCategory,
 } from '../screens/buyer/search/filterProperties';
@@ -47,6 +53,7 @@ type PendingAction =
   | { type: 'enquiry'; propertyId: string };
 
 export function AppNavigator() {
+  const styles = useStyles(baseStyles);
   const auth = useAuth();
   return (
     <SafeAreaView style={styles.safe}>
@@ -56,6 +63,7 @@ export function AppNavigator() {
 }
 
 function MarketplaceNavigator() {
+  const styles = useStyles(baseStyles);
   const auth = useAuth();
   const data = useMarketplace();
   const [stack, setStack] = useState<RouteState[]>([
@@ -92,7 +100,7 @@ function MarketplaceNavigator() {
     setStack(value =>
       value.length > 1
         ? value.slice(0, -1)
-        : [{ route: 'BuyerHome', params: {} }],
+        : [{ route: tabsByRole[data.role][0].route, params: {} }],
     );
   const selectTab = (route: AppRoute) => setStack([{ route, params: {} }]);
   const openProperty = (propertyId: string) => {
@@ -139,7 +147,7 @@ function MarketplaceNavigator() {
       setStack(value =>
         value.length > 1
           ? value.slice(0, -1)
-          : [{ route: 'BuyerHome', params: {} }],
+          : [{ route: tabsByRole[data.role][0].route, params: {} }],
       );
       if (pendingAction.type === 'save') {
         data.toggleSaved(pendingAction.propertyId);
@@ -148,7 +156,11 @@ function MarketplaceNavigator() {
       }
       return;
     }
-    setStack([{ route: nextRoute, params: {} }]);
+    const previous = stack[stack.length - 2]?.route;
+    const home = { route: nextRoute, params: {} };
+    if (previous === 'Contact' || previous === 'Sell') {
+      setStack([home, { route: previous, params: {} }]);
+    } else setStack([home]);
   };
 
   const renderRoute = () => {
@@ -168,7 +180,17 @@ function MarketplaceNavigator() {
             sort={sort}
           />
         );
+      case 'Sell':
+        return <TradeScreen back={back} navigate={navigate} />;
+      case 'Agents':
+        return (
+          <AgentsScreen back={back} navigate={navigate} open={openProperty} />
+        );
+      case 'Contact':
+        return <ContactScreen back={back} navigate={navigate} />;
       case 'Search':
+        if (data.role === 'Seller' || data.role === 'Agent')
+          return <TradeScreen buy back={back} navigate={navigate} />;
         return (
           <SearchResultsScreen
             onClearFilters={() => {
@@ -309,9 +331,9 @@ function MarketplaceNavigator() {
           />
         );
       case 'Notifications':
-        return <NotificationsScreen navigate={navigate} />;
+        return <NotificationsScreen onBack={back} />;
       case 'Help':
-        return <HelpScreen navigate={navigate} />;
+        return <HelpScreen navigate={navigate} onBack={back} />;
       case 'Kyc':
         return <SellerKycScreen navigate={navigate} />;
       case 'Plans':
@@ -323,9 +345,14 @@ function MarketplaceNavigator() {
     }
   };
 
-  const showTabs = Object.values(tabsByRole).some(tabs =>
-    tabs.some(tab => tab.route === current.route),
-  );
+  const showTabs =
+    current.route === 'Profile' ||
+    current.route === 'Sell' ||
+    current.route === 'Agents' ||
+    current.route === 'Contact' ||
+    Object.values(tabsByRole).some(tabs =>
+      tabs.some(tab => tab.route === current.route),
+    );
 
   return (
     <View style={styles.app}>
@@ -334,7 +361,11 @@ function MarketplaceNavigator() {
         <BottomTabs
           role={data.role}
           active={current.route}
-          onNavigate={selectTab}
+          onNavigate={route =>
+            tabsByRole[data.role].some(tab => tab.route === route)
+              ? selectTab(route)
+              : navigate(route)
+          }
         />
       )}
       <LoginRequiredModal
@@ -352,7 +383,7 @@ function MarketplaceNavigator() {
   );
 }
 
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   safe: { flex: 1, backgroundColor: colors.background },
   app: { flex: 1 },
 });

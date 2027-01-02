@@ -1,3 +1,5 @@
+import { usePreferences } from '../../context/Preferences';
+import { useStyles, useForeground } from '../../theme/useStyles';
 import axios from 'axios';
 import React, { useState } from 'react';
 import { Pressable, Text, TextInput, View } from 'react-native';
@@ -10,7 +12,7 @@ import {
 } from '../../services/api/auth';
 import { colors } from '../../theme';
 import { IdentifierChannel, maskIdentifier } from './authValidation';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 export function PasswordStep({
   identifier,
@@ -36,6 +38,9 @@ export function PasswordStep({
     notice?: string;
   }) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [fieldError, setFieldError] = useState<string | null>(null);
@@ -71,7 +76,9 @@ export function PasswordStep({
             notice:
               typeof data.detail === 'string'
                 ? data.detail
-                : 'Your account is not verified yet. Enter the OTP we just sent.',
+                : t(
+                    'Your account is not verified yet. Enter the OTP we just sent.',
+                  ),
           });
           return;
         }
@@ -105,11 +112,11 @@ export function PasswordStep({
   return (
     <View>
       <View style={styles.pill}>
-        <Text style={styles.pillText}>WELCOME BACK</Text>
+        <Text style={styles.pillText}>{t('WELCOME BACK')}</Text>
       </View>
-      <Text style={styles.title}>Enter your password</Text>
+      <Text style={styles.title}>{t('Enter your password')}</Text>
       <Text style={styles.subtitle}>
-        Sign in to access your saved plots, enquiries, and listings.
+        {t('Sign in to access your saved plots, enquiries, and listings.')}
       </Text>
 
       <View style={styles.identifierBanner}>
@@ -120,20 +127,20 @@ export function PasswordStep({
           onPress={onChangeIdentifier}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel="Change email or mobile number"
+          accessibilityLabel={t('Change email or mobile number')}
           hitSlop={8}
         >
-          <Text style={styles.changeLink}>Change</Text>
+          <Text style={styles.changeLink}>{t('Change')}</Text>
         </Pressable>
       </View>
 
       {!!infoBanner && (
         <View style={styles.bannerSuccess}>
-          <Text style={styles.bannerSuccessText}>{infoBanner}</Text>
+          <Text style={styles.bannerSuccessText}>{t(infoBanner)}</Text>
         </View>
       )}
 
-      <Text style={[styles.label, styles.firstLabel]}>Password</Text>
+      <Text style={[styles.label, styles.firstLabel]}>{t('Password')}</Text>
       <View style={[styles.passwordBox, fieldError ? styles.inputError : null]}>
         <TextInput
           value={password}
@@ -142,27 +149,31 @@ export function PasswordStep({
             if (fieldError) setFieldError(null);
             if (serverError) setServerError(null);
           }}
-          placeholder="Enter your password"
-          placeholderTextColor={colors.textMuted}
+          placeholder={t('Enter your password')}
+          placeholderTextColor={ink(colors.textMuted)}
           secureTextEntry={!showPassword}
           autoCapitalize="none"
           textContentType="password"
           returnKeyType="go"
           onSubmitEditing={handleLogin}
           editable={!submitting}
-          accessibilityLabel="Password"
+          accessibilityLabel={t('Password')}
           style={styles.passwordInput}
         />
         <Pressable
           onPress={() => setShowPassword(current => !current)}
           accessibilityRole="button"
-          accessibilityLabel={showPassword ? 'Hide password' : 'Show password'}
+          accessibilityLabel={
+            showPassword ? t('Hide password') : t('Show password')
+          }
           style={styles.showButton}
         >
-          <Text style={styles.showText}>{showPassword ? 'Hide' : 'Show'}</Text>
+          <Text style={styles.showText}>
+            {showPassword ? t('Hide') : t('Show')}
+          </Text>
         </Pressable>
       </View>
-      {!!fieldError && <Text style={styles.fieldError}>{fieldError}</Text>}
+      {!!fieldError && <Text style={styles.fieldError}>{t(fieldError)}</Text>}
 
       <View style={styles.optionsRow}>
         <Pressable
@@ -175,28 +186,28 @@ export function PasswordStep({
           <View style={[styles.checkbox, rememberMe && styles.checkboxChecked]}>
             {rememberMe && <Text style={styles.checkboxTick}>✓</Text>}
           </View>
-          <Text style={styles.rememberText}>Remember me</Text>
+          <Text style={styles.rememberText}>{t('Remember me')}</Text>
         </Pressable>
         <Pressable
           onPress={handleForgotPassword}
           disabled={submitting}
           accessibilityRole="button"
-          accessibilityLabel="Forgot Password"
+          accessibilityLabel={t('Forgot Password')}
           hitSlop={8}
         >
-          <Text style={styles.forgot}>Forgot Password?</Text>
+          <Text style={styles.forgot}>{t('Forgot Password?')}</Text>
         </Pressable>
       </View>
 
       {!!serverError && (
         <View style={styles.bannerError}>
-          <Text style={styles.bannerErrorText}>{serverError}</Text>
+          <Text style={styles.bannerErrorText}>{t(serverError)}</Text>
         </View>
       )}
 
       <PrimaryButton
         loading={submitting}
-        title={submitting ? 'Signing in…' : 'Login'}
+        title={submitting ? t('Signing in…') : t('Login')}
         onPress={handleLogin}
         disabled={submitting}
         style={styles.continueButton}

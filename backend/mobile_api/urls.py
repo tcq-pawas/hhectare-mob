@@ -6,6 +6,7 @@ from rest_framework_simplejwt.views import TokenRefreshView
 from .views import (
     CheckIdentifierView,
     CurrentUserView,
+    ContactView,
     EnquiryViewSet,
     ForgotPasswordView,
     HealthView,
@@ -25,6 +26,7 @@ router.register("properties", PropertyViewSet, basename="property")
 router.register("enquiries", EnquiryViewSet, basename="enquiry")
 
 urlpatterns = [
+    path("contact/", ContactView.as_view(), name="contact"),
     path("external/saved/", ExternalBookmarks.as_view()),
     path("external/enquiries/", ExternalRequests.as_view()),
     path("health/", HealthView.as_view(), name="health"),

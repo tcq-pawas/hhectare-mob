@@ -1,3 +1,6 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
+import { MarketplaceScreen as Screen } from '../../../components/ui/Screen';
 import {
   filterProperties,
   browseCategories,
@@ -16,10 +19,9 @@ import { AppRoute } from '../../../navigation/routes';
 import {
   CategoryChip,
   PropertyCard,
-  Screen,
   SearchField,
 } from '../../../components/ui';
-import { styles } from './BuyerHomeScreen.styles';
+import { styles as baseStyles } from './BuyerHomeScreen.styles';
 
 const categories = browseCategories.map(toHomeCategory);
 
@@ -48,6 +50,8 @@ export function BuyerHomeScreen({
   verifiedOnly: boolean;
   sort: string;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
   const { properties, savedIds, propertiesLoading, propertiesError } =
     useMarketplace();
 
@@ -69,19 +73,19 @@ export function BuyerHomeScreen({
       <View style={styles.panel}>
         <FieldLines />
         <Text style={styles.title} accessibilityRole="header">
-          Find your land
+          {t('Find your land')}
         </Text>
         <View style={styles.searchRow}>
           <SearchField
             value={search}
             onChangeText={onSearch}
             compact
-            placeholder="Search by location or land type"
+            placeholder={t('Search by location or land type')}
             onSubmitEditing={() => navigate('Search')}
           />
           <Pressable
             style={styles.filters}
-            accessibilityLabel="Filter and sort"
+            accessibilityLabel={t('Filter and sort')}
             accessibilityRole="button"
             onPress={() => navigate('Filters')}
           >
@@ -95,9 +99,9 @@ export function BuyerHomeScreen({
             key={label}
             label={
               label === 'Farm'
-                ? 'Farmhouse'
+                ? t('Farmhouse')
                 : label === 'All Land'
-                ? 'All land'
+                ? t('All land')
                 : label
             }
             selected={category === label}
@@ -114,13 +118,13 @@ export function BuyerHomeScreen({
           sort !== 'Recommended' ||
           priceRange.min ||
           priceRange.max !== null
-            ? 'Matching land'
-            : 'Land for you'}
+            ? t('Matching land')
+            : t('Land for you')}
         </Text>
         {!propertiesLoading && (
           <Text style={styles.count}>
             {visibleProperties.length}{' '}
-            {visibleProperties.length === 1 ? 'listing' : 'listings'}
+            {visibleProperties.length === 1 ? t('listing') : t('listings')}
           </Text>
         )}
       </View>
@@ -137,7 +141,9 @@ export function BuyerHomeScreen({
         ))
       ) : propertiesLoading ||
         (propertiesError && !properties.length) ? null : (
-        <Text style={styles.noResults}>No land found. Try another search.</Text>
+        <Text style={styles.noResults}>
+          {t('No land found. Try another search.')}
+        </Text>
       )}
     </Screen>
   );

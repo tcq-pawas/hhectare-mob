@@ -1,3 +1,5 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles, useForeground } from '../../../theme/useStyles';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
@@ -19,7 +21,7 @@ import {
   listReplies,
   postReply,
 } from '../../../services/api/marketplace';
-import { styles } from './EnquiriesScreen.styles';
+import { styles as baseStyles } from './EnquiriesScreen.styles';
 
 function merge(previous: ChatReply[], batch: ChatReply[]) {
   const rows = new Map(previous.map(row => [row.id, row]));
@@ -37,6 +39,10 @@ export function EnquiryChat({
   sellerSide: boolean;
   otherName: string;
 }>) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const s = useStyles(localStyles);
+  const ink = useForeground();
   const insets = React.useContext(SafeAreaInsetsContext);
   const [draft, setDraft] = useState('');
   const [replies, setReplies] = useState<ChatReply[]>([]);
@@ -152,7 +158,9 @@ export function EnquiryChat({
             <View
               style={[styles.message, row.mine && styles.outgoing, s.bubble]}
             >
-              <Text style={styles.sender}>{row.mine ? 'You' : otherName}</Text>
+              <Text style={styles.sender}>
+                {row.mine ? t('You') : otherName}
+              </Text>
               <Text selectable style={styles.body}>
                 {row.text}
               </Text>
@@ -171,15 +179,15 @@ export function EnquiryChat({
       {(offline || sendError) && (
         <Text accessibilityLiveRegion="polite" style={s.warning}>
           {sendError
-            ? 'Could not confirm delivery. Tap send to retry.'
-            : 'Unable to refresh messages. Retrying…'}
+            ? t('Could not confirm delivery. Tap send to retry.')
+            : t('Unable to refresh messages. Retrying…')}
         </Text>
       )}
       <View style={s.bar}>
         <TextInput
-          accessibilityLabel="Message"
-          placeholder="Type a message…"
-          placeholderTextColor={colors.textMuted}
+          accessibilityLabel={t('Message')}
+          placeholder={t('Type a message…')}
+          placeholderTextColor={ink(colors.textMuted)}
           multiline
           maxLength={1200}
           style={s.input}
@@ -196,7 +204,7 @@ export function EnquiryChat({
         />
         <Pressable
           accessibilityRole="button"
-          accessibilityLabel="Send message"
+          accessibilityLabel={t('Send message')}
           accessibilityState={{ disabled }}
           disabled={disabled}
           onPress={send}
@@ -207,9 +215,12 @@ export function EnquiryChat({
           ]}
         >
           {sending ? (
-            <ActivityIndicator color={colors.primary} />
+            <ActivityIndicator color={ink(colors.primary)} />
           ) : (
-            <Send size={21} color={disabled ? colors.primaryLight : '#fff'} />
+            <Send
+              size={21}
+              color={ink(disabled ? colors.primaryLight : '#fff')}
+            />
           )}
         </Pressable>
       </View>
@@ -217,7 +228,7 @@ export function EnquiryChat({
   );
 }
 
-const s = StyleSheet.create({
+const localStyles = StyleSheet.create({
   root: { flex: 1 },
   history: { paddingBottom: 12 },
   bubble: { marginBottom: 10, paddingVertical: 12 },

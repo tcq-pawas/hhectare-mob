@@ -1,7 +1,9 @@
+import { useStyles } from '../../../theme/useStyles';
 import React from 'react';
 import { StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 export function FieldLines() {
+  const styles = useStyles(baseStyles);
   return (
     <View pointerEvents="none" style={styles.art}>
       <Svg width="100%" height="100%" viewBox="0 0 155 90">
@@ -28,6 +30,6 @@ export function FieldLines() {
     </View>
   );
 }
-const styles = StyleSheet.create({
+const baseStyles = StyleSheet.create({
   art: { position: 'absolute', right: 0, top: 0, width: '41%', height: 90 },
 });

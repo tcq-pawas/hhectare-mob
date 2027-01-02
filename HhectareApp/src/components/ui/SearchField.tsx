@@ -1,7 +1,8 @@
+import { useStyles } from '../../theme/useStyles';
 import React from 'react';
 import { TextInput, View } from 'react-native';
 import { LineIcon } from './LineIcon';
-import { styles } from './SearchField.styles';
+import { styles as baseStyles } from './SearchField.styles';
 
 export function SearchField({
   value,
@@ -16,6 +17,7 @@ export function SearchField({
   compact?: boolean;
   placeholder?: string;
 }) {
+  const styles = useStyles(baseStyles);
   return (
     <View style={[styles.search, compact && styles.searchCompact]}>
       <LineIcon

@@ -28,6 +28,7 @@ export interface Property {
   verified: boolean;
   description: string;
   seller: string;
+  agent_listing?: boolean;
   views: number;
   enquiries: number;
   status: 'Active' | 'Pending' | 'Draft' | 'Paused';

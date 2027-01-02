@@ -1,5 +1,13 @@
+import { useForeground } from '../../theme/useStyles';
 import React from 'react';
 import {
+  Menu,
+  UsersRound,
+  Mail,
+  Tag,
+  ShoppingBag,
+  Image as Photo,
+  Video,
   BadgeCheck,
   Bell,
   ChevronLeft,
@@ -21,6 +29,13 @@ import {
 export type LineIconName = keyof typeof icons;
 
 const icons = {
+  menu: Menu,
+  agents: UsersRound,
+  contact: Mail,
+  sell: Tag,
+  buy: ShoppingBag,
+  photo: Photo,
+  video: Video,
   verified: BadgeCheck,
   back: ChevronLeft,
   next: ChevronRight,
@@ -52,8 +67,14 @@ export function LineIcon({
   strokeWidth?: number;
   fill?: string;
 }) {
+  const ink = useForeground();
   const Icon = icons[name];
   return (
-    <Icon size={size} color={color} strokeWidth={strokeWidth} fill={fill} />
+    <Icon
+      size={size}
+      color={ink(color)}
+      strokeWidth={strokeWidth}
+      fill={fill}
+    />
   );
 }

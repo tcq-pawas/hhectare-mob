@@ -1,3 +1,4 @@
+import { useStyles } from '../../theme/useStyles';
 import React, { useState } from 'react';
 import { KeyboardAvoidingView, Platform } from 'react-native';
 import { PageHeader } from '../../components/layout/PageHeader';
@@ -9,7 +10,7 @@ import { OtpStep } from './OtpStep';
 import { PasswordStep } from './PasswordStep';
 import { RegisterStep } from './RegisterStep';
 import { ResetPasswordStep } from './ResetPasswordStep';
-import { styles } from './UnifiedLoginScreen.styles';
+import { styles as baseStyles } from './UnifiedLoginScreen.styles';
 
 type AuthStep =
   | 'IDENTIFIER'
@@ -25,6 +26,7 @@ export function UnifiedLoginScreen({
   onBack: () => void;
   onContinue: (session: AuthSession) => void;
 }) {
+  const styles = useStyles(baseStyles);
   const [step, setStep] = useState<AuthStep>('IDENTIFIER');
   const [identifier, setIdentifier] = useState('');
   const [channel, setChannel] = useState<IdentifierChannel>('email');

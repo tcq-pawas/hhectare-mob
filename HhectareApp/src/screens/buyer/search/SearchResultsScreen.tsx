@@ -1,3 +1,6 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles, useForeground } from '../../../theme/useStyles';
+import { MarketplaceScreen as Screen } from '../../../components/ui/Screen';
 import { browseCategories, filterProperties } from './filterProperties';
 import { PriceRange } from './priceRange';
 import React from 'react';
@@ -11,11 +14,10 @@ import {
   CategoryChip,
   EmptyState,
   PropertyCard,
-  Screen,
   SearchField,
 } from '../../../components/ui';
 import { PageHeader } from '../../../components/layout/PageHeader';
-import { styles } from './SearchResultsScreen.styles';
+import { styles as baseStyles } from './SearchResultsScreen.styles';
 
 export function SearchResultsScreen({
   search,
@@ -44,6 +46,9 @@ export function SearchResultsScreen({
   sort: string;
   onToggleSave: (id: string) => void;
 }) {
+  const { t } = usePreferences();
+  const styles = useStyles(baseStyles);
+  const ink = useForeground();
   const { properties, savedIds, propertiesError, propertiesLoading } =
     useMarketplace();
   const visible = filterProperties(properties, {
@@ -56,30 +61,36 @@ export function SearchResultsScreen({
   return (
     <Screen contentStyle={styles.content}>
       <PageHeader
-        title="Find your place"
+        title={t('Find your place')}
         onBack={() => navigate('BuyerHome')}
       />
-      <Text style={styles.heading}>Good land, in good places.</Text>
+      <Text style={styles.heading}>{t('Good land, in good places.')}</Text>
       <SearchField
         value={search}
         onChangeText={onSearch}
-        placeholder="Location, land type or keyword"
+        placeholder={t('Location, land type or keyword')}
       />
       <View style={styles.rail}>
         {browseCategories.map(item => (
           <CategoryChip
             key={item}
-            label={item === 'All' ? 'All land' : item}
+            label={item === 'All' ? t('All land') : item}
             selected={category === item}
             onPress={() => onCategory(item)}
           />
         ))}
       </View>
       <View style={styles.toolbar}>
-        <Text style={styles.count}>{visible.length} thoughtful finds</Text>
+        <Text style={styles.count}>
+          {visible.length} {t('thoughtful finds')}
+        </Text>
         <Pressable style={styles.filter} onPress={onOpenFilters}>
-          <SlidersHorizontal size={15} color={colors.primary} strokeWidth={2} />
-          <Text style={styles.filterText}>Filter & sort</Text>
+          <SlidersHorizontal
+            size={15}
+            color={ink(colors.primary)}
+            strokeWidth={2}
+          />
+          <Text style={styles.filterText}>{t('Filter & sort')}</Text>
         </Pressable>
       </View>
       <ListingNotice />
@@ -97,9 +108,9 @@ export function SearchResultsScreen({
         (propertiesError && !properties.length) ? null : (
         <EmptyState
           icon="search"
-          title="No land found just yet"
-          subtitle="Try a different location, type or filter."
-          action="Clear search & filters"
+          title={t('No land found just yet')}
+          subtitle={t('Try a different location, type or filter.')}
+          action={t('Clear search & filters')}
           onAction={onClearFilters}
         />
       )}

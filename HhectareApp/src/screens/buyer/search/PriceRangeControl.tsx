@@ -1,3 +1,5 @@
+import { usePreferences } from '../../../context/Preferences';
+import { useStyles } from '../../../theme/useStyles';
 import React, { useRef, useState } from 'react';
 import { Keyboard, StyleSheet, Text, TextInput, View } from 'react-native';
 import { colors } from '../../../theme';
@@ -7,10 +9,11 @@ type Side = keyof PriceRange;
 const inset = 14;
 // Reserve one thumb width so equal prices still leave two distinct drag targets.
 const separation = 22;
-function label(value: number | null) {
-  if (value === null) return '2 Cr+';
-  if (value && value % 10_000_000 === 0) return value / 10_000_000 + ' Cr';
-  if (value && value % 100_000 === 0) return value / 100_000 + ' L';
+function label(value: number | null, t: (key: string) => string) {
+  if (value === null) return t('2 Cr+');
+  if (value && value % 10_000_000 === 0)
+    return value / 10_000_000 + ' ' + t('Cr');
+  if (value && value % 100_000 === 0) return value / 100_000 + ' ' + t('L');
   return value.toLocaleString('en-IN');
 }
 
@@ -21,6 +24,8 @@ export function PriceRangeControl({
   range: PriceRange;
   onChange: (next: PriceRange) => void;
 }) {
+  const { t } = usePreferences();
+  const s = useStyles(localStyles);
   const [width, setWidth] = useState(0);
   const [focused, setFocused] = useState<Side | null>(null);
   const active = useRef<Side | null>(null);
@@ -40,13 +45,13 @@ export function PriceRangeControl({
         <TextInput
           accessibilityLabel={
             side === 'min'
-              ? 'Minimum price in rupees'
-              : 'Maximum price in rupees'
+              ? t('Minimum price in rupees')
+              : t('Maximum price in rupees')
           }
           style={s.amount}
           keyboardType="number-pad"
           selectTextOnFocus
-          placeholder={side === 'min' ? '0' : 'No limit'}
+          placeholder={side === 'min' ? '0' : t('No limit')}
           onFocus={() => setFocused(side)}
           onBlur={() => setFocused(null)}
           value={
@@ -54,7 +59,7 @@ export function PriceRangeControl({
               ? value === null || (side === 'min' && value === 0)
                 ? ''
                 : String(value)
-              : label(value)
+              : label(value, t)
           }
           onChangeText={text => {
             const digits = text.replace(/[^0-9]/g, '').slice(0, 12);
@@ -81,7 +86,9 @@ export function PriceRangeControl({
         {field('max')}
       </View>
       {invalid && (
-        <Text style={s.error}>Minimum price cannot exceed maximum price.</Text>
+        <Text style={s.error}>
+          {t('Minimum price cannot exceed maximum price.')}
+        </Text>
       )}
       <View
         style={s.slider}
@@ -125,7 +132,7 @@ export function PriceRangeControl({
   );
 }
 
-const s = StyleSheet.create({
+const localStyles = StyleSheet.create({
   fields: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   field: {
     flex: 1,

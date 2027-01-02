@@ -2,6 +2,7 @@ import { StyleSheet } from 'react-native';
 import { colors } from '../../../theme';
 
 export const styles = StyleSheet.create({
+  error: { color: colors.error, marginBottom: 12 },
   content: { paddingHorizontal: 20, paddingTop: 8, paddingBottom: 35 },
   hero: {
     alignItems: 'center',
@@ -10,15 +11,6 @@ export const styles = StyleSheet.create({
     borderRadius: 18,
     marginBottom: 15,
   },
-  avatar: {
-    width: 62,
-    height: 62,
-    borderRadius: 34,
-    alignItems: 'center',
-    justifyContent: 'center',
-    backgroundColor: colors.accent,
-  },
-  avatarText: { color: colors.primary, fontFamily: 'Georgia', fontSize: 28 },
   name: { color: '#fff', fontFamily: 'Georgia', fontSize: 21, marginTop: 10 },
   email: { color: '#D3E0D8', fontSize: 10, marginTop: 4 },
   tag: {
